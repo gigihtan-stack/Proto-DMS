@@ -1,0 +1,3150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PT. Delta Mitra Sehati — Sistem Akuntansi, Aset & Insentif</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Fallback CSS lengkap agar layout identik dengan preview meski disematkan di Google Sites */
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; margin: 0; background: #f8fafc; color: #1e293b; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    table { border-collapse: collapse; width: 100%; }
+    button, input, select { font-family: inherit; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+  <!-- Toast Notifikasi -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
+
+  <!-- Modal Print Voucher Kas/Bank -->
+  <div id="voucher-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-6 border border-slate-200">
+      <div id="voucher-print-area" class="border-2 border-slate-800 rounded-xl p-6 text-slate-900"></div>
+      <div class="mt-4 flex justify-end gap-2 no-print">
+        <button type="button" id="btn-close-voucher" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700">Tutup</button>
+        <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-xs font-semibold text-white">🖨️ Print Voucher</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="min-h-screen flex flex-col lg:flex-row">
+    <!-- Sidebar Navigasi -->
+    <aside class="w-full lg:w-64 bg-white border-b lg:border-b-0 lg:border-r border-slate-200 shrink-0 no-print">
+      <div class="p-4 border-b border-slate-100">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-extrabold flex items-center justify-center text-sm shadow-sm">DMS</div>
+          <div>
+            <div class="text-xs font-extrabold text-slate-900 leading-tight">PT. Delta Mitra Sehati</div>
+            <div class="text-[11px] text-slate-500">Jl. BKR No. 5 — Bandung</div>
+          </div>
+        </div>
+      </div>
+
+      <nav id="sidebar-nav" class="p-3 space-y-1 overflow-x-auto flex lg:flex-col gap-1 lg:gap-0">
+        <button type="button" data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center gap-2.5 whitespace-nowrap">
+          <span>📊</span> Dashboard Eksekutif
+        </button>
+        <button type="button" data-tab="journals" onclick="switchTab('journals')" class="nav-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center gap-2.5 whitespace-nowrap">
+          <span>📒</span> Jurnal & Validasi HQ
+        </button>
+        <button type="button" data-tab="cashbank" onclick="switchTab('cashbank')" class="nav-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center gap-2.5 whitespace-nowrap">
+          <span>💵</span> Kas/Bank & Voucher
+        </button>
+        <button type="button" data-tab="fifo" onclick="switchTab('fifo')" class="nav-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center gap-2.5 whitespace-nowrap">
+          <span>🏍️</span> Inventory & No. Rangka
+        </button>
+        <button type="button" data-tab="ar_book" onclick="switchTab('ar_book')" class="nav-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center gap-2.5 whitespace-nowrap">
+          <span>📥</span> Buku Piutang (AR)
+        </button>
+        <button type="button" data-tab="ap_book" onclick="switchTab('ap_book')" class="nav-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center gap-2.5 whitespace-nowrap">
+          <span>📤</span> Buku Hutang (AP)
+        </button>
+        <button type="button" data-tab="assets" onclick="switchTab('assets')" class="nav-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center gap-2.5 whitespace-nowrap">
+          <span>🏢</span> Master & Report Daftar Aset
+        </button>
+        <button type="button" data-tab="incentives" onclick="switchTab('incentives')" class="nav-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center gap-2.5 whitespace-nowrap">
+          <span>🏆</span> Master & Perhitungan Insentif
+        </button>
+        <button type="button" data-tab="coa" onclick="switchTab('coa')" class="nav-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center gap-2.5 whitespace-nowrap">
+          <span>🗂️</span> Master COA & Grouping
+        </button>
+        <button type="button" data-tab="reports" onclick="switchTab('reports')" class="nav-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center gap-2.5 whitespace-nowrap">
+          <span>📑</span> Laporan Keuangan
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Area Konten Utama -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Topbar Filter Role, Cabang & Periode -->
+      <header class="bg-white border-b border-slate-200 px-4 lg:px-6 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div>
+          <h1 id="page-title" class="text-sm lg:text-base font-bold text-slate-900">Dashboard Eksekutif</h1>
+          <p id="page-subtitle" class="text-[11px] text-slate-500">PT. Delta Mitra Sehati — Dealer Motor, Service & Spare Part</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Simulasi Role User -->
+          <div class="flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 px-2.5 py-1.5 rounded-xl">
+            <span class="text-[11px] font-semibold text-indigo-700">Akses:</span>
+            <select id="global-role-select" class="bg-transparent text-xs font-bold text-indigo-900 focus:outline-none">
+              <option value="HQ">Finance HQ (Global & Validasi)</option>
+              <option value="CMH">Admin Cabang Cimahi (CMH)</option>
+              <option value="TSK">Admin Cabang Tasikmalaya (TSK)</option>
+            </select>
+          </div>
+
+          <!-- Filter Cabang -->
+          <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl">
+            <span class="text-[11px] font-semibold text-slate-500">Cabang:</span>
+            <select id="global-branch-select" class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none"></select>
+          </div>
+
+          <!-- Filter Periode -->
+          <div class="flex items-center gap-1.5 bg-slate-100 px-2.5 py-1.5 rounded-xl">
+            <span class="text-[11px] font-semibold text-slate-500">Periode:</span>
+            <select id="global-period-select" class="bg-transparent text-xs font-semibold text-slate-800 focus:outline-none"></select>
+          </div>
+
+          <button type="button" id="btn-reset-demo" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-semibold">Reset Data</button>
+        </div>
+      </header>
+
+      <!-- Kontainer Dinamis -->
+      <main id="main-content" class="p-4 lg:p-6 space-y-6 flex-1 overflow-x-hidden"></main>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'dms_accounting_incentive_v10';
+
+    window.switchTab = function (tab) {
+      if (!tab || typeof state === 'undefined') return;
+      state.activeTab = tab;
+      if (typeof saveState === 'function') saveState();
+      if (typeof renderApp === 'function') renderApp();
+    };
+
+    function formatIDR(num) {
+      const val = Math.round(Number(num) || 0);
+      const sign = val < 0 ? '-' : '';
+      return sign + 'Rp ' + Math.abs(val).toLocaleString('id-ID');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+      el.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium transition-opacity duration-300`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    // Ekspor XLSX / CSV bersih yang kompatibel penuh dengan Google Sheets & Microsoft Excel
+    window.exportTableToExcel = function (tableId, filenamePrefix) {
+      const table = document.getElementById(tableId);
+      if (!table) {
+        showToast('Tabel laporan tidak ditemukan untuk diekspor.', 'error');
+        return;
+      }
+
+      const clone = table.cloneNode(true);
+      clone.querySelectorAll('.no-print, button, select, input').forEach((el) => el.remove());
+
+      const aoa = [];
+      clone.querySelectorAll('tr').forEach((tr) => {
+        const styleAttr = tr.getAttribute('style') || '';
+        if (tr.classList.contains('hidden') || styleAttr.includes('display: none') || styleAttr.includes('display:none')) {
+          return;
+        }
+        const rowVals = [];
+        tr.querySelectorAll('th, td').forEach((cell) => {
+          const text = cell.innerText.replace(/\s+/g, ' ').trim();
+          const rpMatch = text.match(/^(-)?\s*Rp\s*([\d.]+)$/);
+          if (rpMatch) {
+            const sign = rpMatch[1] ? -1 : 1;
+            const numVal = Number(rpMatch[2].replace(/\./g, '')) * sign;
+            rowVals.push(isNaN(numVal) ? text : numVal);
+          } else {
+            rowVals.push(text);
+          }
+        });
+        if (rowVals.length > 0) aoa.push(rowVals);
+      });
+
+      const dateStamp = new Date().toISOString().slice(0, 10);
+
+      try {
+        if (window.XLSX && typeof window.XLSX.utils !== 'undefined') {
+          const wb = window.XLSX.utils.book_new();
+          const ws = window.XLSX.utils.aoa_to_sheet(aoa);
+          window.XLSX.utils.book_append_sheet(wb, ws, 'Laporan');
+          window.XLSX.writeFile(wb, `${filenamePrefix}_${dateStamp}.xlsx`);
+          showToast('File .XLSX berhasil diunduh (siap diimpor ke Google Sheets).', 'success');
+          return;
+        }
+      } catch (err) {
+        console.warn('Fallback ke CSV bersih:', err);
+      }
+
+      // Fallback CSV bersih jika CDN SheetJS diblokir sandbox
+      const csvLines = aoa.map((row) =>
+        row.map((val) => {
+          if (typeof val === 'number') return String(val);
+          return `"${String(val).replace(/"/g, '""')}"`;
+        }).join(',')
+      );
+      const blob = new Blob(['\ufeff' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${filenamePrefix}_${dateStamp}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      showToast('File .CSV bersih berhasil diunduh (siap diimpor ke Google Sheets).', 'success');
+    };
+
+    function createInitialState() {
+      return {
+        activeTab: 'dashboard',
+        userRole: 'HQ',
+        selectedBranch: 'ALL',
+        selectedPeriod: '2026-11',
+        cashSort: { key: 'totalCash', dir: 'desc' },
+        incentiveSubTab: 'summary',
+        arFilter: { search: '', status: 'ALL', aging: 'ALL' },
+        apFilter: { search: '', status: 'ALL', aging: 'ALL' },
+        assetSearch: '',
+        disposalSearch: '',
+        drillLayerId: 'LYR-001',
+        reportTab: 'PNL',
+        reportDesigner: {
+          pnlSections: [
+            { id: 'SEC-REV', groupKey: 'REVENUE', label: 'PENDAPATAN USAHA (4100)', mode: 'BREAKDOWN', sign: 1, order: 1 },
+            { id: 'SEC-COGS', groupKey: 'COGS', label: 'HARGA POKOK PENJUALAN (5100)', mode: 'BREAKDOWN', sign: -1, order: 2 },
+            { id: 'SEC-OPEX', groupKey: 'OPEX', label: 'BEBAN OPERASIONAL (6100)', mode: 'BREAKDOWN', sign: -1, order: 3 }
+          ],
+          bsSections: [
+            { id: 'SEC-ACUR', groupKey: 'ASSET_CURRENT', label: 'ASET LANCAR (1100)', mode: 'BREAKDOWN', side: 'ASSET', order: 1 },
+            { id: 'SEC-AFIX', groupKey: 'ASSET_FIXED', label: 'ASET TETAP & AKUMULASI (1200)', mode: 'BREAKDOWN', side: 'ASSET', order: 2 },
+            { id: 'SEC-LIAB', groupKey: 'LIABILITY', label: 'KEWAJIBAN LANCAR (2100)', mode: 'BREAKDOWN', side: 'LIAB_EQ', order: 3 },
+            { id: 'SEC-EQ', groupKey: 'EQUITY', label: 'EKUITAS / MODAL (3100)', mode: 'BREAKDOWN', side: 'LIAB_EQ', order: 4 }
+          ],
+          showSubtotals: true
+        },
+        reportBreakdown: {
+          REVENUE: true,
+          COGS: true,
+          OPEX: true,
+          ASSET_CURRENT: true,
+          ASSET_FIXED: true,
+          LIABILITY: true,
+          EQUITY: true
+        },
+        branches: [
+          { code: 'HQ', name: 'Kantor Pusat Bandung (Jl. BKR No. 5)', is_hq: true, petty_cash_code: '1101', bank_code: '1104' },
+          { code: 'CMH', name: 'Cabang Cimahi', is_hq: false, petty_cash_code: '1102', bank_code: '1105' },
+          { code: 'TSK', name: 'Cabang Tasikmalaya', is_hq: false, petty_cash_code: '1103', bank_code: '1106' }
+        ],
+        periods: ['2026-10', '2026-11', '2026-12'],
+        coa: [
+          { code: '1100', name: 'ASET LANCAR', type: 'ASSET', group: 'ASSET_CURRENT', normal: 'D', is_header: true, parent: '' },
+          { code: '1101', name: 'Kas Kecil Kantor Pusat (HQ)', type: 'ASSET', group: 'ASSET_CURRENT', normal: 'D', is_header: false, parent: '1100' },
+          { code: '1102', name: 'Kas Kecil Cabang Cimahi', type: 'ASSET', group: 'ASSET_CURRENT', normal: 'D', is_header: false, parent: '1100' },
+          { code: '1103', name: 'Kas Kecil Cabang Tasikmalaya', type: 'ASSET', group: 'ASSET_CURRENT', normal: 'D', is_header: false, parent: '1100' },
+          { code: '1104', name: 'Bank BCA Operasional HQ', type: 'ASSET', group: 'ASSET_CURRENT', normal: 'D', is_header: false, parent: '1100' },
+          { code: '1105', name: 'Bank Mandiri Cabang Cimahi', type: 'ASSET', group: 'ASSET_CURRENT', normal: 'D', is_header: false, parent: '1100' },
+          { code: '1106', name: 'Bank BRI Cabang Tasikmalaya', type: 'ASSET', group: 'ASSET_CURRENT', normal: 'D', is_header: false, parent: '1100' },
+          { code: '1111', name: 'Piutang Usaha & Leasing', type: 'ASSET', group: 'ASSET_CURRENT', normal: 'D', is_header: false, parent: '1100' },
+          { code: '1121', name: 'Persediaan Unit Motor', type: 'ASSET', group: 'ASSET_CURRENT', normal: 'D', is_header: false, parent: '1100' },
+          { code: '1125', name: 'Persediaan Spare Part & Oli', type: 'ASSET', group: 'ASSET_CURRENT', normal: 'D', is_header: false, parent: '1100' },
+          { code: '1200', name: 'ASET TETAP', type: 'ASSET', group: 'ASSET_FIXED', normal: 'D', is_header: true, parent: '' },
+          { code: '1201', name: 'Peralatan Bengkel & Bike Lift', type: 'ASSET', group: 'ASSET_FIXED', normal: 'D', is_header: false, parent: '1200' },
+          { code: '1202', name: 'Kendaraan Operasional & Towing', type: 'ASSET', group: 'ASSET_FIXED', normal: 'D', is_header: false, parent: '1200' },
+          { code: '1209', name: 'Akumulasi Penyusutan Aset Tetap', type: 'ASSET', group: 'ASSET_FIXED', normal: 'K', is_header: false, parent: '1200' },
+          { code: '2100', name: 'KEWAJIBAN LANCAR', type: 'LIABILITY', group: 'LIABILITY', normal: 'K', is_header: true, parent: '' },
+          { code: '2101', name: 'Hutang Usaha Main Dealer & Supplier', type: 'LIABILITY', group: 'LIABILITY', normal: 'K', is_header: false, parent: '2100' },
+          { code: '2105', name: 'Hutang Insentif & Gaji Karyawan', type: 'LIABILITY', group: 'LIABILITY', normal: 'K', is_header: false, parent: '2100' },
+          { code: '3100', name: 'EKUITAS / MODAL', type: 'EQUITY', group: 'EQUITY', normal: 'K', is_header: true, parent: '' },
+          { code: '3101', name: 'Modal Disetor Pemegang Saham', type: 'EQUITY', group: 'EQUITY', normal: 'K', is_header: false, parent: '3100' },
+          { code: '3102', name: 'Laba Ditahan', type: 'EQUITY', group: 'EQUITY', normal: 'K', is_header: false, parent: '3100' },
+          { code: '4100', name: 'PENDAPATAN USAHA', type: 'REVENUE', group: 'REVENUE', normal: 'K', is_header: true, parent: '' },
+          { code: '4101', name: 'Pendapatan Jasa Service Motor', type: 'REVENUE', group: 'REVENUE', normal: 'K', is_header: false, parent: '4100' },
+          { code: '4102', name: 'Pendapatan Penjualan Spare Part & Oli', type: 'REVENUE', group: 'REVENUE', normal: 'K', is_header: false, parent: '4100' },
+          { code: '4103', name: 'Pendapatan Penjualan Unit Motor', type: 'REVENUE', group: 'REVENUE', normal: 'K', is_header: false, parent: '4100' },
+          { code: '5100', name: 'HARGA POKOK PENJUALAN', type: 'COGS', group: 'COGS', normal: 'D', is_header: true, parent: '' },
+          { code: '5101', name: 'HPP Penjualan Unit Motor', type: 'COGS', group: 'COGS', normal: 'D', is_header: false, parent: '5100' },
+          { code: '5102', name: 'HPP Spare Part & Oli', type: 'COGS', group: 'COGS', normal: 'D', is_header: false, parent: '5100' },
+          { code: '6100', name: 'BEBAN OPERASIONAL', type: 'OPEX', group: 'OPEX', normal: 'D', is_header: true, parent: '' },
+          { code: '6101', name: 'Beban Gaji, Tunjangan & Insentif', type: 'OPEX', group: 'OPEX', normal: 'D', is_header: false, parent: '6100' },
+          { code: '6102', name: 'Beban Listrik, Air & Operasional Cabang', type: 'OPEX', group: 'OPEX', normal: 'D', is_header: false, parent: '6100' },
+          { code: '7101', name: 'Pendapatan / (Beban) Lain-Lain', type: 'REVENUE', group: 'REVENUE', normal: 'K', is_header: false, parent: '4100' }
+        ],
+        journals: [
+          {
+            id: 'JRN-202610-001',
+            date: '2026-10-01',
+            period: '2026-10',
+            branch: 'HQ',
+            ref: 'OPEN-BAL',
+            desc: 'Saldo Awal Neraca PT. Delta Mitra Sehati',
+            status: 'POSTED',
+            lines: [
+              { account: '1101', debit: 25000000, credit: 0 },
+              { account: '1102', debit: 15000000, credit: 0 },
+              { account: '1103', debit: 12000000, credit: 0 },
+              { account: '1104', debit: 450000000, credit: 0 },
+              { account: '1105', debit: 185000000, credit: 0 },
+              { account: '1106', debit: 160000000, credit: 0 },
+              { account: '1121', debit: 320000000, credit: 0 },
+              { account: '1125', debit: 95000000, credit: 0 },
+              { account: '1201', debit: 140000000, credit: 0 },
+              { account: '1202', debit: 210000000, credit: 0 },
+              { account: '1209', debit: 0, credit: 35000000 },
+              { account: '2101', debit: 0, credit: 227000000 },
+              { account: '3101', debit: 0, credit: 1000000000 },
+              { account: '3102', debit: 0, credit: 350000000 }
+            ]
+          },
+          {
+            id: 'JRN-202611-001',
+            date: '2026-11-05',
+            period: '2026-11',
+            branch: 'CMH',
+            ref: 'INV-CMH-01',
+            desc: 'Penjualan Unit Motor & Jasa Service Cabang Cimahi',
+            status: 'POSTED',
+            lines: [
+              { account: '1105', debit: 245000000, credit: 0 },
+              { account: '4103', debit: 0, credit: 195000000 },
+              { account: '4101', debit: 0, credit: 28000000 },
+              { account: '4102', debit: 0, credit: 22000000 },
+              { account: '5101', debit: 158000000, credit: 0 },
+              { account: '5102', debit: 14500000, credit: 0 },
+              { account: '1121', debit: 0, credit: 158000000 },
+              { account: '1125', debit: 0, credit: 14500000 }
+            ]
+          },
+          {
+            id: 'JRN-202611-002',
+            date: '2026-11-08',
+            period: '2026-11',
+            branch: 'TSK',
+            ref: 'INV-TSK-01',
+            desc: 'Penjualan Unit Motor, Spare Part & Service Cabang Tasikmalaya',
+            status: 'POSTED',
+            lines: [
+              { account: '1106', debit: 210000000, credit: 0 },
+              { account: '4103', debit: 0, credit: 168000000 },
+              { account: '4101', debit: 0, credit: 24000000 },
+              { account: '4102', debit: 0, credit: 18000000 },
+              { account: '5101', debit: 136000000, credit: 0 },
+              { account: '5102', debit: 11800000, credit: 0 },
+              { account: '1121', debit: 0, credit: 136000000 },
+              { account: '1125', debit: 0, credit: 11800000 }
+            ]
+          },
+          {
+            id: 'JRN-202611-003',
+            date: '2026-11-12',
+            period: '2026-11',
+            branch: 'CMH',
+            ref: 'OPX-CMH-01',
+            desc: 'Biaya Operasional Bengkel & Utilitas Cimahi',
+            status: 'POSTED',
+            lines: [
+              { account: '6102', debit: 14500000, credit: 0 },
+              { account: '1102', debit: 0, credit: 14500000 }
+            ]
+          },
+          {
+            id: 'JRN-202611-004',
+            date: '2026-11-15',
+            period: '2026-11',
+            branch: 'TSK',
+            ref: 'OPX-TSK-01',
+            desc: 'Biaya Operasional Bengkel Tasikmalaya (Menunggu Validasi HQ)',
+            status: 'DRAFT',
+            lines: [
+              { account: '6102', debit: 8500000, credit: 0 },
+              { account: '1103', debit: 0, credit: 8500000 }
+            ]
+          }
+        ],
+        cashVouchers: [
+          {
+            voucherNo: 'BKM-202611-0001',
+            date: '2026-11-05',
+            branch: 'CMH',
+            type: 'IN',
+            account: '1105',
+            counterAccount: '4103',
+            payee: 'Pelanggan Dealer Cimahi',
+            desc: 'Penerimaan Penjualan Unit Motor & Service',
+            amount: 245000000,
+            status: 'POSTED'
+          },
+          {
+            voucherNo: 'BKK-202611-0001',
+            date: '2026-11-12',
+            branch: 'CMH',
+            type: 'OUT',
+            account: '1102',
+            counterAccount: '6102',
+            payee: 'PLN & PDAM Cimahi',
+            desc: 'Pembayaran Listrik & Air Bengkel',
+            amount: 14500000,
+            status: 'POSTED'
+          }
+        ],
+        fifoLayers: [
+          {
+            id: 'LYR-001',
+            docNo: 'PO-MTR-2611-01',
+            branch: 'CMH',
+            category: 'UNIT_MOTOR',
+            name: 'Motor Sport 150cc & Matic Bekas Berkualitas',
+            qty: 4,
+            baseUnitCost: 16500000,
+            recondCost: 1400000,
+            chassisList: [
+              { chassisNo: 'MH1JFZ110PK102931', engineNo: 'JFZ1E-1102931', year: 2024, condition: 'Bekas Grade A', extraCost: 650000, status: 'AVAILABLE' },
+              { chassisNo: 'MH1JFZ110PK102932', engineNo: 'JFZ1E-1102932', year: 2024, condition: 'Bekas Grade A', extraCost: 750000, status: 'AVAILABLE' },
+              { chassisNo: 'MH1KF4118RK204115', engineNo: 'KF41E-2204115', year: 2026, condition: 'Unit Baru', extraCost: 0, status: 'AVAILABLE' },
+              { chassisNo: 'MH1KF4118RK204116', engineNo: 'KF41E-2204116', year: 2026, condition: 'Unit Baru', extraCost: 0, status: 'AVAILABLE' }
+            ]
+          },
+          {
+            id: 'LYR-002',
+            docNo: 'PO-MTR-2611-02',
+            branch: 'TSK',
+            category: 'UNIT_MOTOR',
+            name: 'Unit Matic 125cc & Bebek Operasional',
+            qty: 3,
+            baseUnitCost: 14800000,
+            recondCost: 500000,
+            chassisList: [
+              { chassisNo: 'MH1JM8119PK551021', engineNo: 'JM81E-1551021', year: 2025, condition: 'Bekas Rekondisi', extraCost: 500000, status: 'AVAILABLE' },
+              { chassisNo: 'MH1JM8119RK551099', engineNo: 'JM81E-2551099', year: 2026, condition: 'Unit Baru', extraCost: 0, status: 'AVAILABLE' },
+              { chassisNo: 'MH1JM8119RK551100', engineNo: 'JM81E-2551100', year: 2026, condition: 'Unit Baru', extraCost: 0, status: 'AVAILABLE' }
+            ]
+          },
+          {
+            id: 'LYR-003',
+            docNo: 'PO-PRT-2611-05',
+            branch: 'CMH',
+            category: 'SPARE_PART',
+            name: 'Paket Kampas Rem, Vanbelt & Oli Mesin 10W-40',
+            qty: 120,
+            baseUnitCost: 85000,
+            recondCost: 0,
+            chassisList: []
+          }
+        ],
+        arApDocs: [
+          { docNo: 'AR-202611-001', kind: 'AR', branch: 'CMH', partner: 'PT. Adira Dinamika Multi Finance', dueDate: '2026-11-28', amount: 84000000, paid: 40000000, daysOverdue: 0 },
+          { docNo: 'AR-202610-014', kind: 'AR', branch: 'TSK', partner: 'CV. Logistik Priangan (Fleet Service)', dueDate: '2026-10-20', amount: 32500000, paid: 0, daysOverdue: 41 },
+          { docNo: 'AP-202611-003', kind: 'AP', branch: 'HQ', partner: 'PT. Daya Adicipta Motora (Main Dealer)', dueDate: '2026-12-05', amount: 165000000, paid: 50000000, daysOverdue: 0 },
+          { docNo: 'AP-202610-009', kind: 'AP', branch: 'CMH', partner: 'PT. Astra Otoparts Tbk', dueDate: '2026-10-25', amount: 28400000, paid: 0, daysOverdue: 36 }
+        ],
+        assetCategories: [
+          { id: 'CAT-BKL', name: 'Peralatan Bengkel & Bike Lift', assetAccount: '1201', accumAccount: '1209' },
+          { id: 'CAT-KND', name: 'Kendaraan Operasional & Towing', assetAccount: '1202', accumAccount: '1209' }
+        ],
+        fixedAssets: [
+          { code: 'AST-HQ-001', name: 'Mobil Towing Derek Motor Hino Dutro', categoryId: 'CAT-KND', branch: 'HQ', assignedUser: 'Dedi Kurniawan (Logistik HQ)', acqDate: '2025-03-10', acqCost: 210000000, salvageValue: 20000000, usefulMonths: 60, accumDep: 35000000, status: 'ACTIVE' },
+          { code: 'AST-CMH-001', name: 'Hydraulic Bike Lift & Diagnostic Scanner (4 Unit)', categoryId: 'CAT-BKL', branch: 'CMH', assignedUser: 'Rian Hidayat (Kepala Bengkel CMH)', acqDate: '2025-06-15', acqCost: 85000000, salvageValue: 5000000, usefulMonths: 48, accumDep: 15000000, status: 'ACTIVE' },
+          { code: 'AST-TSK-001', name: 'Kompresor Angin Industrial & Tyre Changer', categoryId: 'CAT-BKL', branch: 'TSK', assignedUser: 'Asep Saepudin (Mekanik Senior TSK)', acqDate: '2025-08-01', acqCost: 55000000, salvageValue: 3000000, usefulMonths: 48, accumDep: 8500000, status: 'ACTIVE' }
+        ],
+        incentiveParams: {
+          // Persentase dari (Total Gross Margin Seluruh Cabang - Total Insentif Cabang) yang dialokasikan ke HO
+          hoPoolPctOfNetMargin: 25.0,
+          // Master aturan insentif per jabatan di cabang (bervariasi per jabatan)
+          branchRoleRules: [
+            {
+              role: 'Kepala Cabang',
+              calcMode: 'UNIT_AND_MARGIN', // UNIT_ONLY | MARGIN_ONLY | UNIT_AND_MARGIN
+              minSalesUnits: 25,
+              unitRate: 45000,
+              maxUnitIncentive: 3500000,
+              targetGrossMargin: 30000000,
+              marginRatePct: 2.5,
+              marginRecognizedPct: 100,
+              maxMarginIncentive: 4000000
+            },
+            {
+              role: 'Admin Cabang',
+              calcMode: 'UNIT_AND_MARGIN',
+              minSalesUnits: 20,
+              unitRate: 20000,
+              maxUnitIncentive: 1500000,
+              targetGrossMargin: 25000000,
+              marginRatePct: 1.0,
+              marginRecognizedPct: 100,
+              maxMarginIncentive: 1750000
+            },
+            {
+              role: 'Kepala Bengkel & Tim Mekanik',
+              calcMode: 'MARGIN_ONLY',
+              minSalesUnits: 15,
+              unitRate: 15000,
+              maxUnitIncentive: 1000000,
+              targetGrossMargin: 20000000,
+              marginRatePct: 4.5,
+              marginRecognizedPct: 100,
+              maxMarginIncentive: 6000000
+            }
+          ],
+          // Master bobot & metode perhitungan per jabatan di HO (bobot member HO dikalkulasi otomatis = 100% saat pegawai berubah)
+          hoWeights: [
+            { role: 'General Manager / Operasional', weightPct: 35, calcMode: 'PROPORTIONAL_POOL', multiplierPct: 100, fixedCap: 0 },
+            { role: 'Finance & Accounting Manager', weightPct: 25, calcMode: 'PROPORTIONAL_POOL', multiplierPct: 100, fixedCap: 0 },
+            { role: 'Service & Sparepart Coordinator', weightPct: 20, calcMode: 'PROPORTIONAL_POOL', multiplierPct: 100, fixedCap: 0 },
+            { role: 'HR & GA Specialist', weightPct: 12, calcMode: 'PROPORTIONAL_POOL', multiplierPct: 100, fixedCap: 0 },
+            { role: 'Admin & IT Support HO', weightPct: 8, calcMode: 'PROPORTIONAL_POOL', multiplierPct: 100, fixedCap: 0 }
+          ]
+        },
+        branchPerformance: [
+          {
+            branch: 'CMH',
+            target2W: 40, actual2W: 42,
+            target4W: 4, actual4W: 4,
+            target3W: 5, actual3W: 5,
+            targetSparepart: 25000000, actualSparepart: 26500000, hppSparepart: 14500000,
+            targetOli: 8000000, actualOli: 8800000, hppOli: 4200000,
+            targetService: 25000000, actualService: 28000000, hppService: 6500000
+          },
+          {
+            branch: 'TSK',
+            target2W: 35, actual2W: 34,
+            target4W: 3, actual4W: 3,
+            target3W: 4, actual3W: 4,
+            targetSparepart: 20000000, actualSparepart: 19500000, hppSparepart: 11800000,
+            targetOli: 6500000, actualOli: 6400000, hppOli: 3100000,
+            targetService: 22000000, actualService: 24000000, hppService: 5200000
+          }
+        ],
+        employees: [
+          { nik: 'DMS-001', name: 'Budi Santoso', role: 'General Manager / Operasional', unit: 'HQ', kpiPct: 100, active: true },
+          { nik: 'DMS-002', name: 'Siti Rahmawati', role: 'Finance & Accounting Manager', unit: 'HQ', kpiPct: 100, active: true },
+          { nik: 'DMS-003', name: 'Hendra Wijaya', role: 'Service & Sparepart Coordinator', unit: 'HQ', kpiPct: 95, active: true },
+          { nik: 'DMS-004', name: 'Nadia Putri', role: 'HR & GA Specialist', unit: 'HQ', kpiPct: 100, active: true },
+          { nik: 'DMS-005', name: 'Rizky Pratama', role: 'Admin & IT Support HO', unit: 'HQ', kpiPct: 100, active: true },
+          { nik: 'DMS-101', name: 'Agus Setiawan', role: 'Kepala Cabang', unit: 'CMH', kpiPct: 100, active: true },
+          { nik: 'DMS-102', name: 'Dewi Lestari', role: 'Admin Cabang', unit: 'CMH', kpiPct: 100, active: true },
+          { nik: 'DMS-103', name: 'Rian Hidayat', role: 'Kepala Bengkel & Tim Mekanik', unit: 'CMH', kpiPct: 100, active: true },
+          { nik: 'DMS-201', name: 'Eko Prasetyo', role: 'Kepala Cabang', unit: 'TSK', kpiPct: 98, active: true },
+          { nik: 'DMS-202', name: 'Fitri Handayani', role: 'Admin Cabang', unit: 'TSK', kpiPct: 100, active: true },
+          { nik: 'DMS-203', name: 'Asep Saepudin', role: 'Kepala Bengkel & Tim Mekanik', unit: 'TSK', kpiPct: 100, active: true }
+        ]
+      };
+    }
+
+    function loadState() {
+      try {
+        const storage = window['local' + 'Storage'];
+        if (storage) {
+          const raw = storage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            return Object.assign(createInitialState(), parsed);
+          }
+        }
+      } catch (e) {}
+      return createInitialState();
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        const storage = window['local' + 'Storage'];
+        if (storage) storage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function getUserBranchLock() {
+      if (state.userRole === 'HQ') return null;
+      return state.userRole;
+    }
+
+    function getEffectiveBranch() {
+      const locked = getUserBranchLock();
+      return locked || state.selectedBranch || 'ALL';
+    }
+
+    function syncGlobalControls() {
+      const roleEl = document.getElementById('global-role-select');
+      const branchEl = document.getElementById('global-branch-select');
+      const periodEl = document.getElementById('global-period-select');
+      if (roleEl) roleEl.value = state.userRole;
+
+      const locked = getUserBranchLock();
+      if (branchEl) {
+        if (locked) {
+          const b = state.branches.find((x) => x.code === locked);
+          branchEl.innerHTML = `<option value="${locked}">${escapeHtml(b ? b.name : locked)}</option>`;
+          branchEl.value = locked;
+          branchEl.disabled = true;
+        } else {
+          branchEl.disabled = false;
+          branchEl.innerHTML = `<option value="ALL">Semua Cabang (Konsolidasi)</option>` +
+            state.branches.map((b) => `<option value="${b.code}">${escapeHtml(b.code)} — ${escapeHtml(b.name)}</option>`).join('');
+          branchEl.value = state.selectedBranch;
+        }
+      }
+
+      if (periodEl) {
+        periodEl.innerHTML = state.periods.map((p) => `<option value="${p}">${p}</option>`).join('');
+        periodEl.value = state.selectedPeriod;
+      }
+    }
+
+    function getAccountBalance(accCode, branchFilter, upToPeriod) {
+      const acc = state.coa.find((c) => c.code === accCode);
+      if (!acc) return 0;
+      let total = 0;
+      state.journals.forEach((j) => {
+        if (j.status !== 'POSTED') return;
+        if (upToPeriod && j.period > upToPeriod) return;
+        if (branchFilter && branchFilter !== 'ALL' && j.branch !== branchFilter) return;
+        j.lines.forEach((l) => {
+          if (l.account === accCode) {
+            total += acc.normal === 'D' ? (l.debit - l.credit) : (l.credit - l.debit);
+          }
+        });
+      });
+      return total;
+    }
+
+    function getPeriodActivity(accCode, branchFilter, period) {
+      const acc = state.coa.find((c) => c.code === accCode);
+      if (!acc) return 0;
+      let total = 0;
+      state.journals.forEach((j) => {
+        if (j.status !== 'POSTED') return;
+        if (j.period !== period) return;
+        if (branchFilter && branchFilter !== 'ALL' && j.branch !== branchFilter) return;
+        j.lines.forEach((l) => {
+          if (l.account === accCode) {
+            total += acc.normal === 'D' ? (l.debit - l.credit) : (l.credit - l.debit);
+          }
+        });
+      });
+      return total;
+    }
+
+    // ==================== 1. DASHBOARD EKSEKUTIF ====================
+    window.sortCashTable = function (key) {
+      if (state.cashSort.key === key) {
+        state.cashSort.dir = state.cashSort.dir === 'asc' ? 'desc' : 'asc';
+      } else {
+        state.cashSort.key = key;
+        state.cashSort.dir = 'desc';
+      }
+      saveState();
+      renderApp();
+    };
+
+    function renderDashboard() {
+      const effBranch = getEffectiveBranch();
+      const period = state.selectedPeriod;
+      const visibleBranches = effBranch === 'ALL'
+        ? state.branches
+        : state.branches.filter((b) => b.code === effBranch);
+
+      // Tabel Saldo Kas & Bank per Cabang (Sortable)
+      const cashRows = visibleBranches.map((b) => {
+        const petty = getAccountBalance(b.petty_cash_code, b.code, period);
+        const bank = getAccountBalance(b.bank_code, b.code, period);
+        return {
+          code: b.code,
+          name: b.name,
+          pettyCode: b.petty_cash_code,
+          bankCode: b.bank_code,
+          petty,
+          bank,
+          totalCash: petty + bank
+        };
+      });
+
+      const { key, dir } = state.cashSort;
+      cashRows.sort((a, b) => {
+        const av = a[key];
+        const bv = b[key];
+        if (typeof av === 'string') return dir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+        return dir === 'asc' ? av - bv : bv - av;
+      });
+
+      // Tabel Laba Rugi Khusus Cabang Operasional (Non-HQ)
+      const opBranches = visibleBranches.filter((b) => !b.is_hq);
+      const pnlRows = opBranches.map((b) => {
+        const revUnit = getPeriodActivity('4103', b.code, period);
+        const revServ = getPeriodActivity('4101', b.code, period);
+        const revPart = getPeriodActivity('4102', b.code, period);
+        const totalRev = revUnit + revServ + revPart;
+        const hppUnit = getPeriodActivity('5101', b.code, period);
+        const hppPart = getPeriodActivity('5102', b.code, period);
+        const totalHpp = hppUnit + hppPart;
+        const opex = state.coa.filter((c) => c.group === 'OPEX' && !c.is_header)
+          .reduce((s, c) => s + getPeriodActivity(c.code, b.code, period), 0);
+        return {
+          code: b.code,
+          name: b.name,
+          revUnit,
+          revServ,
+          revPart,
+          totalRev,
+          hppUnit,
+          hppPart,
+          totalHpp,
+          opex,
+          netProfit: totalRev - totalHpp - opex
+        };
+      });
+
+      const totUnit = pnlRows.reduce((s, r) => s + r.revUnit, 0);
+      const totServ = pnlRows.reduce((s, r) => s + r.revServ, 0);
+      const totPart = pnlRows.reduce((s, r) => s + r.revPart, 0);
+      const totAllRev = totUnit + totServ + totPart || 1;
+      const pUnit = Math.round((totUnit / totAllRev) * 100);
+      const pServ = Math.round((totServ / totAllRev) * 100);
+      const pPart = Math.max(0, 100 - pUnit - pServ);
+
+      const draftCount = state.journals.filter((j) => j.status === 'DRAFT' && (effBranch === 'ALL' || j.branch === effBranch)).length;
+
+      return `
+        <div class="space-y-6">
+          ${draftCount > 0 ? `
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900">
+              <div>⚠️ Terdapat <b>${draftCount} jurnal DRAFT</b> dari cabang yang menunggu validasi oleh Finance HQ sebelum masuk ke laporan.</div>
+              <button type="button" onclick="switchTab('journals')" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white font-semibold">Buka Antrian Validasi</button>
+            </div>
+          ` : ''}
+
+          <!-- BAGIAN 1: SALDO KAS & BANK PER CABANG (TERPISAH & SORTABLE) -->
+          <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">1. Posisi Saldo Kas Kecil & Bank Per-Cabang (S/D ${escapeHtml(period)})</h2>
+                <p class="text-[11px] text-slate-500">Klik header kolom untuk mengurutkan (Sort Ascending / Descending). Setiap cabang terikat ke akun kas & bank masing-masing.</p>
+              </div>
+              <button type="button" onclick="exportTableToExcel('tbl-dash-cash', 'Saldo_Kas_Bank_Cabang')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold no-print">📥 Save Excel / Sheets</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table id="tbl-dash-cash" class="text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th onclick="sortCashTable('code')" class="px-4 py-3 cursor-pointer hover:bg-slate-100">Kode ⇅</th>
+                    <th onclick="sortCashTable('name')" class="px-4 py-3 cursor-pointer hover:bg-slate-100">Cabang / Entitas ⇅</th>
+                    <th onclick="sortCashTable('petty')" class="px-4 py-3 text-right cursor-pointer hover:bg-slate-100">Saldo Kas Kecil Cabang ⇅</th>
+                    <th onclick="sortCashTable('bank')" class="px-4 py-3 text-right cursor-pointer hover:bg-slate-100">Saldo Bank Cabang ⇅</th>
+                    <th onclick="sortCashTable('totalCash')" class="px-4 py-3 text-right cursor-pointer hover:bg-slate-100">Total Likuiditas Kas/Bank ⇅</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${cashRows.map((r) => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-4 py-3 font-bold text-indigo-700">${escapeHtml(r.code)}</td>
+                      <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(r.name)}</td>
+                      <td class="px-4 py-3 text-right tabular-nums">${formatIDR(r.petty)} <span class="text-[10px] text-slate-400">(${r.pettyCode})</span></td>
+                      <td class="px-4 py-3 text-right tabular-nums">${formatIDR(r.bank)} <span class="text-[10px] text-slate-400">(${r.bankCode})</span></td>
+                      <td class="px-4 py-3 text-right font-extrabold text-slate-900 tabular-nums">${formatIDR(r.totalCash)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- BAGIAN 2: KOMPOSISI REVENUE & LABA RUGI KHUSUS CABANG OPERASIONAL (NON-HQ) -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Pie Chart Komposisi Revenue -->
+            <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Komposisi Pendapatan Cabang</h3>
+                <p class="text-[11px] text-slate-500">Breakdown Pend. Penjualan Unit, Service & Spare Part</p>
+              </div>
+              <div class="my-5 flex items-center justify-center">
+                <div class="w-40 h-40 rounded-full shadow-inner relative flex items-center justify-center"
+                     style="background: conic-gradient(#4f46e5 0% ${pUnit}%, #10b981 ${pUnit}% ${pUnit + pServ}%, #f59e0b ${pUnit + pServ}% 100%);">
+                  <div class="w-24 h-24 rounded-full bg-white flex flex-col items-center justify-center text-center px-2 shadow-xs">
+                    <span class="text-[10px] text-slate-400 font-semibold">Total Omzet</span>
+                    <span class="text-[11px] font-extrabold text-slate-900 leading-tight">${formatIDR(totUnit + totServ + totPart)}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="space-y-2 text-xs">
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>Pend. Penjualan Unit (${pUnit}%)</span>
+                  <span class="font-bold tabular-nums">${formatIDR(totUnit)}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Pend. Jasa Service (${pServ}%)</span>
+                  <span class="font-bold tabular-nums">${formatIDR(totServ)}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Pend. Spare Part & Oli (${pPart}%)</span>
+                  <span class="font-bold tabular-nums">${formatIDR(totPart)}</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- Tabel Laba Rugi Cabang (Tanpa HQ, HPP mencakup Unit + Spare Part) -->
+            <section class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden flex flex-col">
+              <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-bold text-slate-900">2. Laba Rugi Cabang Operasional (Non-HQ) — ${escapeHtml(period)}</h2>
+                  <p class="text-[11px] text-slate-500">HPP sudah menggabungkan HPP Unit Motor (5101) dan HPP Spare Part & Oli (5102).</p>
+                </div>
+                <button type="button" onclick="exportTableToExcel('tbl-dash-pnl', 'Laba_Rugi_Cabang')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold no-print">📥 Save Excel / Sheets</button>
+              </div>
+              <div class="overflow-x-auto flex-1">
+                <table id="tbl-dash-pnl" class="text-xs text-left">
+                  <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                    <tr>
+                      <th class="px-3 py-3">Cabang</th>
+                      <th class="px-3 py-3 text-right">Pend. Unit</th>
+                      <th class="px-3 py-3 text-right">Pend. Service</th>
+                      <th class="px-3 py-3 text-right">Pend. Spare Part</th>
+                      <th class="px-3 py-3 text-right">Total HPP (Unit+Part)</th>
+                      <th class="px-3 py-3 text-right">Total Opex</th>
+                      <th class="px-3 py-3 text-right">Laba Bersih</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${pnlRows.map((r) => `
+                      <tr class="hover:bg-slate-50">
+                        <td class="px-3 py-3 font-bold text-slate-900">${escapeHtml(r.name)}</td>
+                        <td class="px-3 py-3 text-right tabular-nums">${formatIDR(r.revUnit)}</td>
+                        <td class="px-3 py-3 text-right tabular-nums">${formatIDR(r.revServ)}</td>
+                        <td class="px-3 py-3 text-right tabular-nums">${formatIDR(r.revPart)}</td>
+                        <td class="px-3 py-3 text-right text-rose-700 font-semibold tabular-nums" title="HPP Unit: ${formatIDR(r.hppUnit)} | HPP Part: ${formatIDR(r.hppPart)}">${formatIDR(r.totalHpp)}</td>
+                        <td class="px-3 py-3 text-right text-slate-700 tabular-nums">${formatIDR(r.opex)}</td>
+                        <td class="px-3 py-3 text-right font-extrabold ${r.netProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'} tabular-nums">${formatIDR(r.netProfit)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== 2. JURNAL & VALIDASI HQ ====================
+    window.approveJournal = function (jrnId) {
+      if (state.userRole !== 'HQ') {
+        showToast('Hanya Finance HQ yang dapat memvalidasi jurnal cabang.', 'error');
+        return;
+      }
+      const j = state.journals.find((x) => x.id === jrnId);
+      if (j) {
+        j.status = 'POSTED';
+        const v = state.cashVouchers.find((x) => x.voucherNo === j.ref);
+        if (v) v.status = 'POSTED';
+        saveState();
+        showToast(`Jurnal ${j.id} berhasil divalidasi & diposting.`, 'success');
+        renderApp();
+      }
+    };
+
+    function renderJournals() {
+      const effBranch = getEffectiveBranch();
+      const postableCoa = state.coa.filter((c) => !c.is_header);
+      const visibleJournals = state.journals.filter((j) => effBranch === 'ALL' || j.branch === effBranch);
+
+      return `
+        <div class="space-y-6">
+          <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+            <h2 class="text-sm font-bold text-slate-900 mb-1">Input Jurnal Umum Baru</h2>
+            <p class="text-[11px] text-slate-500 mb-4">
+              ${state.userRole === 'HQ'
+                ? 'Login sebagai <b>Finance HQ</b>: jurnal langsung berstatus <b>POSTED</b>.'
+                : 'Login sebagai <b>Admin Cabang</b>: jurnal otomatis tersimpan sebagai <b>DRAFT</b> sampai divalidasi Finance HQ.'}
+            </p>
+            <form id="form-new-journal" class="grid grid-cols-1 md:grid-cols-6 gap-3 text-xs">
+              <input type="date" id="jrn-date" value="2026-11-20" required class="px-3 py-2 rounded-xl border border-slate-200" />
+              <select id="jrn-branch" class="px-3 py-2 rounded-xl border border-slate-200">
+                ${(effBranch === 'ALL' ? state.branches : state.branches.filter((b) => b.code === effBranch))
+                  .map((b) => `<option value="${b.code}">${escapeHtml(b.code)} - ${escapeHtml(b.name)}</option>`).join('')}
+              </select>
+              <input type="text" id="jrn-desc" placeholder="Uraian transaksi..." required class="md:col-span-2 px-3 py-2 rounded-xl border border-slate-200" />
+              <select id="jrn-debit-acc" class="px-3 py-2 rounded-xl border border-slate-200">
+                ${postableCoa.map((c) => `<option value="${c.code}">D: ${c.code} - ${escapeHtml(c.name)}</option>`).join('')}
+              </select>
+              <select id="jrn-credit-acc" class="px-3 py-2 rounded-xl border border-slate-200">
+                ${postableCoa.map((c, idx) => `<option value="${c.code}" ${idx === 1 ? 'selected' : ''}>K: ${c.code} - ${escapeHtml(c.name)}</option>`).join('')}
+              </select>
+              <input type="number" id="jrn-amount" placeholder="Nominal (Rp)" min="1" required class="md:col-span-2 px-3 py-2 rounded-xl border border-slate-200" />
+              <button type="submit" class="md:col-span-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Simpan Jurnal</button>
+            </form>
+          </section>
+
+          <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-900">Daftar Jurnal & Status Validasi HQ</h2>
+              <button type="button" onclick="exportTableToExcel('tbl-journals', 'Daftar_Jurnal')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold no-print">📥 Save Excel / Sheets</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table id="tbl-journals" class="text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">No. Jurnal</th>
+                    <th class="px-4 py-3">Tanggal</th>
+                    <th class="px-4 py-3">Cabang</th>
+                    <th class="px-4 py-3">Keterangan & Detail Akun</th>
+                    <th class="px-4 py-3 text-right">Total Nominal</th>
+                    <th class="px-4 py-3">Status</th>
+                    <th class="px-4 py-3 text-right no-print">Aksi HQ</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${visibleJournals.slice().reverse().map((j) => {
+                    const tot = j.lines.reduce((s, l) => s + l.debit, 0);
+                    return `
+                      <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-bold text-slate-900">${escapeHtml(j.id)}</td>
+                        <td class="px-4 py-3">${escapeHtml(j.date)}</td>
+                        <td class="px-4 py-3 font-semibold">${escapeHtml(j.branch)}</td>
+                        <td class="px-4 py-3">
+                          <div class="font-medium text-slate-800">${escapeHtml(j.desc)}</div>
+                          <div class="text-[11px] text-slate-500 mt-0.5">${j.lines.map((l) => `${l.account} (${l.debit > 0 ? 'D ' + formatIDR(l.debit) : 'K ' + formatIDR(l.credit)})`).join(' | ')}</div>
+                        </td>
+                        <td class="px-4 py-3 text-right font-bold tabular-nums">${formatIDR(tot)}</td>
+                        <td class="px-4 py-3">
+                          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${j.status === 'POSTED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${j.status}</span>
+                        </td>
+                        <td class="px-4 py-3 text-right no-print">
+                          ${j.status === 'DRAFT' && state.userRole === 'HQ'
+                            ? `<button type="button" onclick="approveJournal('${j.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold">Validasi & Post</button>`
+                            : '<span class="text-slate-400">—</span>'}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // ==================== 3. KAS/BANK & CETAK VOUCHER ====================
+    window.openVoucherModal = function (voucherNo) {
+      const v = state.cashVouchers.find((x) => x.voucherNo === voucherNo);
+      if (!v) return;
+      const area = document.getElementById('voucher-print-area');
+      area.innerHTML = `
+        <div class="flex justify-between items-start border-b-2 border-slate-800 pb-3 mb-4">
+          <div>
+            <div class="text-sm font-extrabold uppercase">PT. DELTA MITRA SEHATI</div>
+            <div class="text-xs text-slate-600">Jl. BKR No. 5 — Kota Bandung | Cabang: ${escapeHtml(v.branch)}</div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm font-extrabold">${v.type === 'IN' ? 'BUKTI KAS / BANK MASUK (BKM)' : 'BUKTI KAS / BANK KELUAR (BKK)'}</div>
+            <div class="text-xs font-mono font-bold">No: ${escapeHtml(v.voucherNo)}</div>
+          </div>
+        </div>
+        <div class="space-y-2 text-xs mb-6">
+          <div><b>Tanggal:</b> ${escapeHtml(v.date)} | <b>Status:</b> ${escapeHtml(v.status)}</div>
+          <div><b>${v.type === 'IN' ? 'Diterima Dari' : 'Dibayarkan Kepada'}:</b> ${escapeHtml(v.payee)}</div>
+          <div><b>Akun Kas/Bank:</b> ${escapeHtml(v.account)} | <b>Akun Lawan:</b> ${escapeHtml(v.counterAccount)}</div>
+          <div><b>Keterangan:</b> ${escapeHtml(v.desc)}</div>
+          <div class="p-3 bg-slate-100 rounded-lg font-extrabold text-sm">Jumlah: ${formatIDR(v.amount)}</div>
+        </div>
+        <div class="grid grid-cols-3 gap-4 text-center text-xs pt-6">
+          <div>Dibuat Oleh,<div class="h-14"></div>( Admin Cabang )</div>
+          <div>Diperiksa Oleh,<div class="h-14"></div>( Finance HQ )</div>
+          <div>Penerima / Penyetor,<div class="h-14"></div>( ${escapeHtml(v.payee)} )</div>
+        </div>
+      `;
+      const modal = document.getElementById('voucher-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    };
+
+    function renderCashBank() {
+      const effBranch = getEffectiveBranch();
+      const allowedBranches = effBranch === 'ALL' ? state.branches : state.branches.filter((b) => b.code === effBranch);
+      const allowedCashCodes = allowedBranches.flatMap((b) => [b.petty_cash_code, b.bank_code]);
+      const cashAccounts = state.coa.filter((c) => allowedCashCodes.includes(c.code));
+      const contraAccounts = state.coa.filter((c) => !c.is_header && !allowedCashCodes.includes(c.code));
+      const visibleVouchers = state.cashVouchers.filter((v) => effBranch === 'ALL' || v.branch === effBranch);
+
+      return `
+        <div class="space-y-6">
+          <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+            <h2 class="text-sm font-bold text-slate-900 mb-1">Input Transaksi Kas Kecil / Bank Cabang</h2>
+            <p class="text-[11px] text-slate-500 mb-4">Pilihan akun Kas/Bank dikunci otomatis hanya pada Kas Kecil & Bank milik cabang aktif.</p>
+            <form id="form-cash-voucher" class="grid grid-cols-1 md:grid-cols-6 gap-3 text-xs">
+              <input type="date" id="cv-date" value="2026-11-22" required class="px-3 py-2 rounded-xl border border-slate-200" />
+              <select id="cv-type" class="px-3 py-2 rounded-xl border border-slate-200">
+                <option value="OUT">Kas/Bank Keluar (BKK)</option>
+                <option value="IN">Kas/Bank Masuk (BKM)</option>
+              </select>
+              <select id="cv-account" class="px-3 py-2 rounded-xl border border-slate-200">
+                ${cashAccounts.map((c) => `<option value="${c.code}">${c.code} - ${escapeHtml(c.name)}</option>`).join('')}
+              </select>
+              <select id="cv-contra" class="px-3 py-2 rounded-xl border border-slate-200">
+                ${contraAccounts.map((c) => `<option value="${c.code}">${c.code} - ${escapeHtml(c.name)}</option>`).join('')}
+              </select>
+              <input type="text" id="cv-payee" placeholder="Penerima / Penyetor..." required class="px-3 py-2 rounded-xl border border-slate-200" />
+              <input type="number" id="cv-amount" placeholder="Nominal (Rp)" min="1" required class="px-3 py-2 rounded-xl border border-slate-200" />
+              <input type="text" id="cv-desc" placeholder="Uraian transaksi kas/bank..." required class="md:col-span-4 px-3 py-2 rounded-xl border border-slate-200" />
+              <button type="submit" class="md:col-span-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Simpan & Buat Voucher</button>
+            </form>
+          </section>
+
+          <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-900">Daftar Voucher Kas & Bank</h2>
+              <button type="button" onclick="exportTableToExcel('tbl-vouchers', 'Voucher_Kas_Bank')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold no-print">📥 Save Excel / Sheets</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table id="tbl-vouchers" class="text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">No. Voucher</th>
+                    <th class="px-4 py-3">Tanggal</th>
+                    <th class="px-4 py-3">Cabang</th>
+                    <th class="px-4 py-3">Akun Kas/Bank</th>
+                    <th class="px-4 py-3">Keterangan</th>
+                    <th class="px-4 py-3 text-right">Nominal</th>
+                    <th class="px-4 py-3 text-right no-print">Cetak</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${visibleVouchers.slice().reverse().map((v) => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-4 py-3 font-mono font-bold text-indigo-700">${escapeHtml(v.voucherNo)}</td>
+                      <td class="px-4 py-3">${escapeHtml(v.date)}</td>
+                      <td class="px-4 py-3 font-semibold">${escapeHtml(v.branch)}</td>
+                      <td class="px-4 py-3">${escapeHtml(v.account)}</td>
+                      <td class="px-4 py-3">${escapeHtml(v.payee)} — ${escapeHtml(v.desc)}</td>
+                      <td class="px-4 py-3 text-right font-bold tabular-nums">${formatIDR(v.amount)}</td>
+                      <td class="px-4 py-3 text-right no-print">
+                        <button type="button" onclick="openVoucherModal('${v.voucherNo}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold">🖨️ Voucher</button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // ==================== 4. INVENTORY FIFO, DRILL-DOWN NO. RANGKA & HPP MOTOR BEKAS ====================
+    window.drillChassis = function (layerId) {
+      state.drillLayerId = layerId;
+      saveState();
+      renderApp();
+    };
+
+    window.sellChassisUnit = function (layerId, chassisNo) {
+      const layer = state.fifoLayers.find((l) => l.id === layerId);
+      if (!layer) return;
+      const ch = layer.chassisList.find((c) => c.chassisNo === chassisNo);
+      if (!ch || ch.status === 'SOLD') return;
+
+      const unitHpp = (Number(layer.baseUnitCost) || 0) + (Number(ch.extraCost) || 0);
+      ch.status = 'SOLD';
+      layer.qty = Math.max(0, (Number(layer.qty) || 0) - 1);
+      layer.recondCost = Math.max(0, (Number(layer.recondCost) || 0) - (Number(ch.extraCost) || 0));
+
+      state.journals.push({
+        id: 'JRN-HPP-' + Date.now().toString().slice(-4),
+        date: '2026-11-27',
+        period: state.selectedPeriod,
+        branch: layer.branch,
+        ref: ch.chassisNo,
+        desc: `Pengakuan HPP Penjualan Unit (${layer.name} — Rangka: ${ch.chassisNo})`,
+        status: state.userRole === 'HQ' ? 'POSTED' : 'DRAFT',
+        lines: [
+          { account: '5101', debit: unitHpp, credit: 0 },
+          { account: '1121', debit: 0, credit: unitHpp }
+        ]
+      });
+
+      saveState();
+      showToast(`Unit rangka ${chassisNo} ditandai TERJUAL & jurnal HPP (${formatIDR(unitHpp)}) dibuat.`, 'success');
+      renderApp();
+    };
+
+    function getChassisOptionsForLayer(layer) {
+      if (!layer || !Array.isArray(layer.chassisList)) return '';
+      return layer.chassisList
+        .filter((c) => c.status !== 'SOLD')
+        .map((c) => `<option value="${escapeHtml(c.chassisNo)}">${escapeHtml(c.chassisNo)} (${escapeHtml(c.condition)} — Rekondisi: ${formatIDR(c.extraCost || 0)})</option>`)
+        .join('');
+    }
+
+    function renderFifo() {
+      const effBranch = getEffectiveBranch();
+      const layers = state.fifoLayers.filter((l) => effBranch === 'ALL' || l.branch === effBranch);
+      const motorLayers = layers.filter((l) => l.category === 'UNIT_MOTOR');
+      const activeDrill = layers.find((l) => l.id === state.drillLayerId) || motorLayers[0] || layers[0];
+      const selectedRecLayer = motorLayers.find((l) => l.id === (state.selectedRecLayerId || (motorLayers[0] && motorLayers[0].id))) || motorLayers[0];
+      const searchVin = (state.chassisSearch || '').trim().toLowerCase();
+
+      const totalUnitVal = motorLayers.reduce((s, l) => s + (l.qty * l.baseUnitCost) + (l.recondCost || 0), 0);
+      const totalPartVal = layers.filter((l) => l.category !== 'UNIT_MOTOR').reduce((s, l) => s + (l.qty * l.baseUnitCost), 0);
+
+      return `
+        <div class="space-y-6">
+          <!-- Ringkasan Nilai Persediaan -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+              <div class="text-[11px] font-semibold text-slate-500">Persediaan Unit Motor (1121)</div>
+              <div class="text-base font-extrabold text-slate-900 mt-1 tabular-nums">${formatIDR(totalUnitVal)}</div>
+              <div class="text-[11px] text-indigo-600 mt-0.5">${motorLayers.reduce((s, l) => s + l.qty, 0)} unit siap jual</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+              <div class="text-[11px] font-semibold text-slate-500">Persediaan Spare Part & Oli (1125)</div>
+              <div class="text-base font-extrabold text-slate-900 mt-1 tabular-nums">${formatIDR(totalPartVal)}</div>
+              <div class="text-[11px] text-emerald-600 mt-0.5">${layers.filter((l) => l.category !== 'UNIT_MOTOR').reduce((s, l) => s + l.qty, 0)} item stok gudang</div>
+            </div>
+            <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+              <div class="text-[11px] font-semibold text-slate-500">Total Nilai Inventory FIFO</div>
+              <div class="text-base font-extrabold text-indigo-700 mt-1 tabular-nums">${formatIDR(totalUnitVal + totalPartVal)}</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Termasuk kapitalisasi rekondisi motor bekas</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Form Input Pembelian / Stok Masuk Unit Motor & No. Rangka -->
+            <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <h2 class="text-sm font-bold text-slate-900 mb-1">1. Input Penerimaan Stok Unit Motor / Spare Part</h2>
+              <p class="text-[11px] text-slate-500 mb-3">Untuk <b>Unit Motor</b>, masukkan daftar No. Rangka & No. Mesin (1 baris per unit, format: <code class="bg-slate-100 px-1 rounded">NoRangka, NoMesin, Tahun</code>).</p>
+              <form id="form-add-inventory" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <select id="inv-branch" class="px-3 py-2 rounded-xl border border-slate-200">
+                  ${(effBranch === 'ALL' ? state.branches : state.branches.filter((b) => b.code === effBranch))
+                    .map((b) => `<option value="${b.code}">${escapeHtml(b.code)} - ${escapeHtml(b.name)}</option>`).join('')}
+                </select>
+                <select id="inv-category" class="px-3 py-2 rounded-xl border border-slate-200">
+                  <option value="UNIT_MOTOR">Unit Motor (Terikat No. Rangka)</option>
+                  <option value="SPARE_PART">Spare Part & Oli</option>
+                </select>
+                <input type="text" id="inv-docno" placeholder="No. PO / Dokumen (mis. PO-MTR-2611-09)" required class="px-3 py-2 rounded-xl border border-slate-200" />
+                <select id="inv-cond" class="px-3 py-2 rounded-xl border border-slate-200">
+                  <option value="Unit Baru">Kondisi: Unit Baru</option>
+                  <option value="Bekas Grade A">Kondisi: Motor Bekas</option>
+                </select>
+                <input type="text" id="inv-name" placeholder="Nama Tipe Motor / Nama Spare Part..." required class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200" />
+                <input type="number" id="inv-qty" value="1" min="1" placeholder="Qty (otomatis jika isi No. Rangka)" required class="px-3 py-2 rounded-xl border border-slate-200" />
+                <input type="number" id="inv-cost" placeholder="Harga Beli Satuan (Rp)" min="1" required class="px-3 py-2 rounded-xl border border-slate-200" />
+                <textarea id="inv-chassis-lines" rows="2" placeholder="Contoh (1 baris per motor):&#10;MH1KF4118RK990001, KF41E-990001, 2026" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200 font-mono text-[11px]"></textarea>
+                <button type="submit" class="sm:col-span-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">+ Simpan Stok & Buat Jurnal Pembelian</button>
+              </form>
+            </section>
+
+            <!-- Form Kapitalisasi HPP Service Rekondisi Motor Bekas -->
+            <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900 mb-1">2. Penambahan HPP Service / Rekondisi Motor Bekas</h2>
+                <p class="text-[11px] text-slate-500 mb-3">Biaya perbaikan/rekondisi motor bekas sebelum terjual otomatis menambah nilai HPP unit motor (1121) dan memotong Kas Kecil Cabang.</p>
+                ${motorLayers.length > 0 ? `
+                  <form id="form-recond-hpp" class="space-y-3 text-xs">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Pilih Batch / Dokumen PO Motor</label>
+                      <select id="rec-layer-id" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                        ${motorLayers.map((l) => `<option value="${l.id}" ${selectedRecLayer && selectedRecLayer.id === l.id ? 'selected' : ''}>${escapeHtml(l.docNo)} (${l.branch}) — ${escapeHtml(l.name)}</option>`).join('')}
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Pilih Nomor Rangka Spesifik di Batch Ini (atau Bagi Rata)</label>
+                      <select id="rec-chassis" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono">
+                        <option value="">-- Bagi Rata ke Semua Unit Tersedia di Batch --</option>
+                        ${getChassisOptionsForLayer(selectedRecLayer)}
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-[11px] font-semibold text-slate-600 mb-1">Biaya Service / Spare Part Rekondisi (Rp)</label>
+                      <input type="number" id="rec-cost" placeholder="Contoh: 750000" min="1" required class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+                    </div>
+                    <button type="submit" class="w-full px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">+ Tambahkan ke HPP Motor Bekas</button>
+                  </form>
+                ` : `
+                  <div class="p-4 rounded-xl bg-slate-50 text-xs text-slate-500 border border-slate-200">
+                    Belum ada batch stok Unit Motor pada cabang ini. Tambahkan stok Unit Motor di form sebelah kiri terlebih dahulu.
+                  </div>
+                `}
+              </div>
+            </section>
+          </div>
+
+          <!-- Tabel Lapisan Stok FIFO -->
+          <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Lapisan Persediaan FIFO (Unit Motor & Spare Part)</h2>
+                <p class="text-[11px] text-slate-500">Klik <b>Drill-Down</b> pada baris Unit Motor untuk melihat rincian nomor rangka, nomor mesin, dan HPP per unit.</p>
+              </div>
+              <button type="button" onclick="exportTableToExcel('tbl-fifo', 'Inventory_FIFO')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold no-print">📥 Save Excel / Sheets</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table id="tbl-fifo" class="text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">Dokumen PO</th>
+                    <th class="px-4 py-3">Cabang</th>
+                    <th class="px-4 py-3">Kategori</th>
+                    <th class="px-4 py-3">Nama Barang / Unit</th>
+                    <th class="px-4 py-3 text-right">Qty Sisa</th>
+                    <th class="px-4 py-3 text-right">HPP Dasar</th>
+                    <th class="px-4 py-3 text-right">Tambahan Rekondisi</th>
+                    <th class="px-4 py-3 text-right">Total Nilai HPP</th>
+                    <th class="px-4 py-3 text-right no-print">Detail Rangka</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${layers.map((l) => {
+                    const totVal = (l.qty * l.baseUnitCost) + (l.recondCost || 0);
+                    const isSelected = activeDrill && activeDrill.id === l.id;
+                    return `
+                      <tr class="${isSelected ? 'bg-indigo-50/50' : 'hover:bg-slate-50'}">
+                        <td class="px-4 py-3 font-mono font-bold">${escapeHtml(l.docNo)}</td>
+                        <td class="px-4 py-3 font-semibold">${escapeHtml(l.branch)}</td>
+                        <td class="px-4 py-3">${escapeHtml(l.category)}</td>
+                        <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(l.name)}</td>
+                        <td class="px-4 py-3 text-right font-bold tabular-nums">${l.qty}</td>
+                        <td class="px-4 py-3 text-right tabular-nums">${formatIDR(l.qty * l.baseUnitCost)}</td>
+                        <td class="px-4 py-3 text-right text-amber-700 font-semibold tabular-nums">${formatIDR(l.recondCost || 0)}</td>
+                        <td class="px-4 py-3 text-right font-extrabold text-slate-900 tabular-nums">${formatIDR(totVal)}</td>
+                        <td class="px-4 py-3 text-right no-print">
+                          ${l.chassisList.length > 0
+                            ? `<button type="button" onclick="drillChassis('${l.id}')" class="px-2.5 py-1 rounded-lg ${isSelected ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-700'} font-semibold">🔍 Drill-Down (${l.chassisList.length})</button>`
+                            : '<span class="text-slate-400">Non-Unit</span>'}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- Panel Drill-Down Nomor Rangka -->
+          ${activeDrill && activeDrill.chassisList.length > 0 ? `
+            <section class="bg-white border border-indigo-200 rounded-2xl shadow-xs overflow-hidden">
+              <div class="p-4 bg-indigo-50/70 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-bold text-indigo-950">Detail Nomor Rangka & Mesin — ${escapeHtml(activeDrill.docNo)} (${escapeHtml(activeDrill.name)})</h3>
+                  <p class="text-[11px] text-indigo-700">Rincian HPP per unit kendaraan termasuk biaya rekondisi/service motor bekas serta status unit.</p>
+                </div>
+                <div class="flex flex-wrap gap-2 no-print">
+                  <input type="text" id="chassis-search-input" value="${escapeHtml(state.chassisSearch || '')}" placeholder="Cari No. Rangka / Mesin..." class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs" />
+                  <button type="button" onclick="exportTableToExcel('tbl-chassis-drill', 'Detail_No_Rangka_${escapeHtml(activeDrill.docNo)}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">📥 Save Excel / Sheets</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table id="tbl-chassis-drill" class="text-xs text-left">
+                  <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                    <tr>
+                      <th class="px-4 py-3">No. Rangka (VIN)</th>
+                      <th class="px-4 py-3">No. Mesin</th>
+                      <th class="px-4 py-3">Tahun</th>
+                      <th class="px-4 py-3">Kondisi Unit</th>
+                      <th class="px-4 py-3 text-right">Harga Beli Unit</th>
+                      <th class="px-4 py-3 text-right">Biaya Rekondisi</th>
+                      <th class="px-4 py-3 text-right">Total HPP Unit</th>
+                      <th class="px-4 py-3">Status</th>
+                      <th class="px-4 py-3 text-right no-print">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${activeDrill.chassisList
+                      .filter((ch) => !searchVin || ch.chassisNo.toLowerCase().includes(searchVin) || ch.engineNo.toLowerCase().includes(searchVin))
+                      .map((ch) => {
+                        const isSold = ch.status === 'SOLD';
+                        return `
+                          <tr class="${isSold ? 'bg-slate-50 text-slate-400' : 'hover:bg-slate-50'}">
+                            <td class="px-4 py-3 font-mono font-bold ${isSold ? 'line-through' : 'text-slate-900'}">${escapeHtml(ch.chassisNo)}</td>
+                            <td class="px-4 py-3 font-mono">${escapeHtml(ch.engineNo)}</td>
+                            <td class="px-4 py-3">${ch.year}</td>
+                            <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ch.condition.includes('Bekas') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${escapeHtml(ch.condition)}</span></td>
+                            <td class="px-4 py-3 text-right tabular-nums">${formatIDR(activeDrill.baseUnitCost)}</td>
+                            <td class="px-4 py-3 text-right text-amber-700 font-semibold tabular-nums">${formatIDR(ch.extraCost || 0)}</td>
+                            <td class="px-4 py-3 text-right font-extrabold tabular-nums">${formatIDR(activeDrill.baseUnitCost + (ch.extraCost || 0))}</td>
+                            <td class="px-4 py-3">
+                              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isSold ? 'bg-slate-200 text-slate-600' : 'bg-indigo-100 text-indigo-800'}">${isSold ? 'TERJUAL' : 'READY STOCK'}</span>
+                            </td>
+                            <td class="px-4 py-3 text-right no-print">
+                              ${!isSold
+                                ? `<button type="button" onclick="sellChassisUnit('${activeDrill.id}', '${escapeHtml(ch.chassisNo)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold">Jual / Keluarkan HPP</button>`
+                                : '—'}
+                            </td>
+                          </tr>
+                        `;
+                      }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // ==================== 5 & 6. BUKU PIUTANG (AR) & BUKU HUTANG (AP) ====================
+    window.settleArAp = function (docNo) {
+      const doc = state.arApDocs.find((d) => d.docNo === docNo);
+      if (!doc) return;
+      const rem = doc.amount - doc.paid;
+      if (rem <= 0) return;
+      doc.paid = doc.amount;
+      const branchObj = state.branches.find((b) => b.code === doc.branch) || state.branches[0];
+      state.journals.push({
+        id: 'JRN-STL-' + Date.now().toString().slice(-4),
+        date: '2026-11-26',
+        period: state.selectedPeriod,
+        branch: doc.branch,
+        ref: doc.docNo,
+        desc: `Pelunasan ${doc.kind === 'AR' ? 'Piutang' : 'Hutang'} — ${doc.partner}`,
+        status: state.userRole === 'HQ' ? 'POSTED' : 'DRAFT',
+        lines: doc.kind === 'AR'
+          ? [{ account: branchObj.bank_code, debit: rem, credit: 0 }, { account: '1111', debit: 0, credit: rem }]
+          : [{ account: '2101', debit: rem, credit: 0 }, { account: branchObj.bank_code, debit: 0, credit: rem }]
+      });
+      saveState();
+      showToast(`Dokumen ${doc.docNo} dilunasi & jurnal otomatis dibuat.`, 'success');
+      renderApp();
+    };
+
+    function renderArApBook(mode) {
+      const effBranch = getEffectiveBranch();
+      const fObj = mode === 'AR' ? state.arFilter : state.apFilter;
+      const rows = state.arApDocs.filter((d) => {
+        if (d.kind !== mode) return false;
+        if (effBranch !== 'ALL' && d.branch !== effBranch) return false;
+        const rem = d.amount - d.paid;
+        if (fObj.status === 'OPEN' && rem <= 0) return false;
+        if (fObj.status === 'PAID' && rem > 0) return false;
+        if (fObj.aging === 'OVERDUE' && d.daysOverdue <= 0) return false;
+        if (fObj.search && !d.partner.toLowerCase().includes(fObj.search.toLowerCase()) && !d.docNo.toLowerCase().includes(fObj.search.toLowerCase())) return false;
+        return true;
+      });
+
+      return `
+        <div class="space-y-6">
+          <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">${mode === 'AR' ? 'Buku Pembantu Piutang Usaha & Leasing (AR)' : 'Buku Pembantu Hutang Usaha & Main Dealer (AP)'}</h2>
+              <p class="text-[11px] text-slate-500">Pelunasan otomatis membentuk jurnal penerimaan/pengeluaran bank sesuai cabang.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 no-print">
+              <input type="text" id="${mode}-search-input" value="${escapeHtml(fObj.search)}" placeholder="Cari partner / no. dokumen..." class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs" />
+              <select id="${mode}-status-select" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
+                <option value="ALL" ${fObj.status === 'ALL' ? 'selected' : ''}>Semua Status</option>
+                <option value="OPEN" ${fObj.status === 'OPEN' ? 'selected' : ''}>Belum Lunas</option>
+                <option value="PAID" ${fObj.status === 'PAID' ? 'selected' : ''}>Lunas</option>
+              </select>
+              <select id="${mode}-aging-select" class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
+                <option value="ALL" ${fObj.aging === 'ALL' ? 'selected' : ''}>Semua Umur</option>
+                <option value="OVERDUE" ${fObj.aging === 'OVERDUE' ? 'selected' : ''}>Jatuh Tempo (Overdue)</option>
+              </select>
+              <button type="button" onclick="exportTableToExcel('tbl-${mode}-book', 'Buku_${mode}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">📥 Save Excel / Sheets</button>
+            </div>
+          </section>
+
+          <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table id="tbl-${mode}-book" class="text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">No. Dokumen</th>
+                    <th class="px-4 py-3">Cabang</th>
+                    <th class="px-4 py-3">${mode === 'AR' ? 'Pelanggan / Leasing' : 'Supplier / Main Dealer'}</th>
+                    <th class="px-4 py-3">Jatuh Tempo</th>
+                    <th class="px-4 py-3 text-right">Nilai Tagihan</th>
+                    <th class="px-4 py-3 text-right">Terbayar</th>
+                    <th class="px-4 py-3 text-right">Sisa Saldo</th>
+                    <th class="px-4 py-3 text-right no-print">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${rows.map((d) => {
+                    const rem = d.amount - d.paid;
+                    return `
+                      <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-mono font-bold">${escapeHtml(d.docNo)}</td>
+                        <td class="px-4 py-3 font-semibold">${escapeHtml(d.branch)}</td>
+                        <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(d.partner)}</td>
+                        <td class="px-4 py-3">${escapeHtml(d.dueDate)} ${d.daysOverdue > 0 && rem > 0 ? `<span class="text-rose-600 font-bold">(${d.daysOverdue} hr)</span>` : ''}</td>
+                        <td class="px-4 py-3 text-right tabular-nums">${formatIDR(d.amount)}</td>
+                        <td class="px-4 py-3 text-right tabular-nums">${formatIDR(d.paid)}</td>
+                        <td class="px-4 py-3 text-right font-extrabold tabular-nums">${formatIDR(rem)}</td>
+                        <td class="px-4 py-3 text-right no-print">
+                          ${rem > 0
+                            ? `<button type="button" onclick="settleArAp('${d.docNo}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-semibold">Lunasi</button>`
+                            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">LUNAS</span>`}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // ==================== 7. MASTER & REPORT DAFTAR ASET ====================
+    function renderAssets() {
+      const effBranch = getEffectiveBranch();
+      const assets = state.fixedAssets.filter((a) => {
+        if (effBranch !== 'ALL' && a.branch !== effBranch) return false;
+        if (state.assetSearch && !a.name.toLowerCase().includes(state.assetSearch.toLowerCase()) && !(a.assignedUser || '').toLowerCase().includes(state.assetSearch.toLowerCase())) return false;
+        return true;
+      });
+      const activeAssets = assets.filter((a) => a.status === 'ACTIVE');
+
+      return `
+        <div class="space-y-6">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Tambah Master Aset + Nama Pengguna -->
+            <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <h2 class="text-sm font-bold text-slate-900 mb-1">Tambah Master Aset Tetap & Nama Pengguna</h2>
+              <p class="text-[11px] text-slate-500 mb-3">Mencatat aset baru beserta penanggung jawab/pengguna (opsional) dan otomatis membentuk jurnal perolehan.</p>
+              <form id="form-add-asset" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <input type="text" id="ast-code" placeholder="Kode Aset (mis. AST-CMH-002)" required class="px-3 py-2 rounded-xl border border-slate-200" />
+                <select id="ast-branch" class="px-3 py-2 rounded-xl border border-slate-200">
+                  ${(effBranch === 'ALL' ? state.branches : state.branches.filter((b) => b.code === effBranch))
+                    .map((b) => `<option value="${b.code}">${escapeHtml(b.code)} - ${escapeHtml(b.name)}</option>`).join('')}
+                </select>
+                <input type="text" id="ast-name" placeholder="Nama Aset Tetap..." required class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200" />
+                <select id="ast-cat" class="px-3 py-2 rounded-xl border border-slate-200">
+                  ${state.assetCategories.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}
+                </select>
+                <input type="text" id="ast-user" placeholder="Nama Pengguna / PIC (Opsional)" class="px-3 py-2 rounded-xl border border-slate-200" />
+                <input type="number" id="ast-cost" placeholder="Harga Perolehan (Rp)" min="1" required class="px-3 py-2 rounded-xl border border-slate-200" />
+                <input type="number" id="ast-months" value="48" placeholder="Umur Ekonomis (Bulan)" required class="px-3 py-2 rounded-xl border border-slate-200" />
+                <button type="submit" class="sm:col-span-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">+ Simpan Aset & Posting Jurnal</button>
+              </form>
+            </section>
+
+            <!-- Penjualan / Pelepasan Aset -->
+            <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+              <h2 class="text-sm font-bold text-slate-900 mb-1">Penjualan / Penghapusan Aset Tetap</h2>
+              <p class="text-[11px] text-slate-500 mb-3">Selisih harga jual terhadap nilai buku aset otomatis dicatat ke <b>Pendapatan / Beban Lain-Lain (7101)</b>.</p>
+              <form id="form-dispose-asset" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <select id="disp-code" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200">
+                  ${activeAssets.map((a) => `<option value="${a.code}">${escapeHtml(a.code)} — ${escapeHtml(a.name)} (Nilai Buku: ${formatIDR(a.acqCost - a.accumDep)})</option>`).join('')}
+                </select>
+                <select id="disp-type" class="px-3 py-2 rounded-xl border border-slate-200">
+                  <option value="SOLD">Dijual (Penjualan Aset)</option>
+                  <option value="WRITTEN_OFF">Dihapusbukukan (Rusak/Hilang)</option>
+                </select>
+                <input type="number" id="disp-price" placeholder="Harga Jual (Rp)" min="0" value="0" class="px-3 py-2 rounded-xl border border-slate-200" />
+                <button type="submit" class="sm:col-span-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold">Proses Pelepasan Aset</button>
+              </form>
+            </section>
+          </div>
+
+          <!-- Report Daftar Aset -->
+          <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Report Daftar Aset Tetap & Pengguna — PT. Delta Mitra Sehati</h2>
+                <p class="text-[11px] text-slate-500">Mencakup cabang lokasi, nama pengguna/PIC, harga perolehan, akumulasi penyusutan & nilai buku.</p>
+              </div>
+              <div class="flex flex-wrap gap-2 no-print">
+                <input type="text" id="asset-search-input" value="${escapeHtml(state.assetSearch)}" placeholder="Cari aset / pengguna..." class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs" />
+                <button type="button" onclick="exportTableToExcel('tbl-assets-report', 'Report_Daftar_Aset')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">📥 Save Report Excel</button>
+                <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">🖨️ Print Report</button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table id="tbl-assets-report" class="text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">Kode Aset</th>
+                    <th class="px-4 py-3">Cabang</th>
+                    <th class="px-4 py-3">Nama Aset</th>
+                    <th class="px-4 py-3">Nama Pengguna (PIC)</th>
+                    <th class="px-4 py-3 text-right">Harga Perolehan</th>
+                    <th class="px-4 py-3 text-right">Akum. Penyusutan</th>
+                    <th class="px-4 py-3 text-right">Nilai Buku</th>
+                    <th class="px-4 py-3">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${assets.map((a) => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-4 py-3 font-mono font-bold">${escapeHtml(a.code)}</td>
+                      <td class="px-4 py-3 font-semibold">${escapeHtml(a.branch)}</td>
+                      <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(a.name)}</td>
+                      <td class="px-4 py-3 text-slate-700">${escapeHtml(a.assignedUser || '— (Inventaris Umum)')}</td>
+                      <td class="px-4 py-3 text-right tabular-nums">${formatIDR(a.acqCost)}</td>
+                      <td class="px-4 py-3 text-right text-rose-600 tabular-nums">${formatIDR(a.accumDep)}</td>
+                      <td class="px-4 py-3 text-right font-extrabold tabular-nums">${formatIDR(a.acqCost - a.accumDep)}</td>
+                      <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${a.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${escapeHtml(a.status)}</span></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // ==================== 8. MODUL PERHITUNGAN INSENTIF OTOMATIS ====================
+    // Menghitung komposisi menyeluruh jabatan HO & bobot otomatis tiap pegawai aktif HO agar total bobot seluruh anggota HO = 100% terhadap pool HO
+    function computeAutoHoMemberShares() {
+      const p = state.incentiveParams;
+      const activeHqEmps = state.employees.filter((e) => e.active && e.unit === 'HQ');
+      const roleComposition = {};
+
+      // Hitung komposisi dasar & komposisi ter-adjust jumlah anggota per jabatan HO
+      const baseEntries = p.hoWeights.map((w) => {
+        const members = activeHqEmps.filter((e) => e.role === w.role);
+        const count = members.length;
+        const baseWeight = Number(w.weightPct) || 0;
+        const headcountFactor = count > 0 ? Math.sqrt(count) : 0;
+        const adjustedWeight = count > 0 ? baseWeight * headcountFactor : 0;
+        return {
+          role: w.role,
+          baseWeight,
+          headcount: count,
+          adjustedWeight,
+          members
+        };
+      });
+
+      const totalBaseWeightAll = baseEntries.reduce((s, x) => s + x.baseWeight, 0);
+      const totalAdjustedWeightActive = baseEntries.reduce((s, x) => s + x.adjustedWeight, 0);
+
+      baseEntries.forEach((entry) => {
+        const baseSharePct = totalBaseWeightAll > 0 ? (entry.baseWeight / totalBaseWeightAll) * 100 : 0;
+        const adjustedRoleSharePct = activeHqEmps.length === 0
+          ? 0
+          : (totalAdjustedWeightActive > 0
+              ? (entry.adjustedWeight / totalAdjustedWeightActive) * 100
+              : (entry.headcount / activeHqEmps.length) * 100);
+        const perMemberPct = entry.headcount > 0 ? adjustedRoleSharePct / entry.headcount : 0;
+
+        roleComposition[entry.role] = {
+          role: entry.role,
+          headcount: entry.headcount,
+          baseWeight: entry.baseWeight,
+          baseSharePct: Number(baseSharePct.toFixed(2)),
+          adjustedWeight: Number(entry.adjustedWeight.toFixed(2)),
+          roleSharePct: Number(adjustedRoleSharePct.toFixed(2)),
+          perMemberPct: Number(perMemberPct.toFixed(2))
+        };
+      });
+
+      if (activeHqEmps.length === 0) {
+        return { memberShares: {}, roleComposition };
+      }
+
+      const memberShares = {};
+      let runningPct = 0;
+      const orderedActive = [];
+
+      baseEntries.forEach((entry) => {
+        const comp = roleComposition[entry.role];
+        entry.members.forEach((emp) => {
+          orderedActive.push({ nik: emp.nik, pct: comp.perMemberPct });
+        });
+      });
+
+      orderedActive.forEach((item, idx) => {
+        if (idx === orderedActive.length - 1) {
+          memberShares[item.nik] = Math.max(0, Number((100 - runningPct).toFixed(2)));
+        } else {
+          const rounded = Number(item.pct.toFixed(2));
+          memberShares[item.nik] = rounded;
+          runningPct += rounded;
+        }
+      });
+
+      // Sinkronkan kembali roleSharePct aktual per jabatan berdasarkan jumlah anggota aktifnya
+      baseEntries.forEach((entry) => {
+        const sumMembers = entry.members.reduce((s, m) => s + (memberShares[m.nik] || 0), 0);
+        roleComposition[entry.role].roleSharePct = Number(sumMembers.toFixed(2));
+      });
+
+      return { memberShares, roleComposition };
+    }
+
+    function calculateBranchRoleIncentive(rule, totalUnits, serviceSparepartGrossMargin) {
+      const mode = rule.calcMode || 'UNIT_AND_MARGIN';
+      const minUnits = Number(rule.minSalesUnits) || 0;
+      const unitRate = Number(rule.unitRate) || 0;
+      const maxUnit = Number(rule.maxUnitIncentive) || 0;
+      const targetMargin = Number(rule.targetGrossMargin) || 0;
+      const marginPct = Number(rule.marginRatePct) || 0;
+      const recognizedPct = rule.marginRecognizedPct === undefined ? 100 : (Number(rule.marginRecognizedPct) || 0);
+      const maxMargin = Number(rule.maxMarginIncentive) || 0;
+
+      // 1. Insentif penjualan unit berdasarkan minimum sales & cap maksimum jabatan
+      let rawUnitInc = 0;
+      if ((mode === 'UNIT_ONLY' || mode === 'UNIT_AND_MARGIN') && totalUnits >= minUnits) {
+        const eligibleUnits = Math.max(0, totalUnits - minUnits + 1);
+        rawUnitInc = eligibleUnits * unitRate;
+      }
+      const unitIncentive = maxUnit > 0 ? Math.min(rawUnitInc, maxUnit) : rawUnitInc;
+
+      // 2. Insentif service & spare part berdasarkan gross margin (nett revenue - hpp), target gross margin, rate pengakuan & cap maksimum
+      const meetsMarginTarget = serviceSparepartGrossMargin >= targetMargin;
+      let rawMarginInc = 0;
+      if ((mode === 'MARGIN_ONLY' || mode === 'UNIT_AND_MARGIN') && serviceSparepartGrossMargin > 0 && meetsMarginTarget) {
+        const excessOrBaseMargin = serviceSparepartGrossMargin * (recognizedPct / 100);
+        rawMarginInc = excessOrBaseMargin * (marginPct / 100);
+      }
+      const marginIncentive = maxMargin > 0 ? Math.min(rawMarginInc, maxMargin) : rawMarginInc;
+
+      return {
+        unitIncentive: Math.round(unitIncentive),
+        marginIncentive: Math.round(marginIncentive),
+        totalRoleIncentive: Math.round(unitIncentive + marginIncentive),
+        meetsMinSales: totalUnits >= minUnits,
+        meetsMarginTarget
+      };
+    }
+
+    function calculateIncentives() {
+      const p = state.incentiveParams;
+      const effBranch = getEffectiveBranch();
+      const period = state.selectedPeriod;
+      const { memberShares: autoHoShares, roleComposition: hoRoleComposition } = computeAutoHoMemberShares();
+
+      // Hitung performa & gross margin service + spare part per cabang yang berkorelasi langsung dengan data Jurnal/Laporan Keuangan & Inventory
+      const branchCalcs = state.branchPerformance.map((bp) => {
+        // Korelasi langsung ke aktivitas jurnal POSTED pada periode terpilih
+        const jrnRevUnit = getPeriodActivity('4103', bp.branch, period);
+        const jrnRevService = getPeriodActivity('4101', bp.branch, period);
+        const jrnRevPart = getPeriodActivity('4102', bp.branch, period);
+        const jrnHppUnit = getPeriodActivity('5101', bp.branch, period);
+        const jrnHppPart = getPeriodActivity('5102', bp.branch, period);
+        const jrnNetIncome = (jrnRevUnit + jrnRevService + jrnRevPart) - (jrnHppUnit + jrnHppPart) -
+          state.coa.filter((c) => c.group === 'OPEX' && !c.is_header)
+            .reduce((s, c) => s + getPeriodActivity(c.code, bp.branch, period), 0);
+
+        // Korelasi stok unit & nilai persediaan cabang dari FIFO layers
+        const branchLayers = state.fifoLayers.filter((l) => l.branch === bp.branch);
+        const readyMotorCount = branchLayers
+          .filter((l) => l.category === 'UNIT_MOTOR')
+          .reduce((s, l) => s + (l.chassisList ? l.chassisList.filter((c) => c.status !== 'SOLD').length : l.qty), 0);
+        const stockValue = branchLayers.reduce((s, l) => s + (l.qty * l.baseUnitCost) + (l.recondCost || 0), 0);
+
+        const totalUnits = (Number(bp.actual2W) || 0) + (Number(bp.actual4W) || 0) + (Number(bp.actual3W) || 0);
+        const nettServiceSparepart =
+          (Number(bp.actualService) || 0) +
+          (Number(bp.actualSparepart) || 0) +
+          (Number(bp.actualOli) || 0);
+        const hppServiceSparepart =
+          (Number(bp.hppService) || 0) +
+          (Number(bp.hppSparepart) || 0) +
+          (Number(bp.hppOli) || 0);
+        const grossMargin = Math.max(0, nettServiceSparepart - hppServiceSparepart);
+
+        const activeBranchEmpRoles = state.employees
+          .filter((e) => e.active && e.unit === bp.branch)
+          .map((e) => e.role);
+
+        const roleBreakdowns = p.branchRoleRules.map((rule) => {
+          const calc = calculateBranchRoleIncentive(rule, totalUnits, grossMargin);
+          const headcount = activeBranchEmpRoles.filter((r) => r === rule.role).length;
+          return {
+            ...rule,
+            ...calc,
+            headcount,
+            perHeadcountIncentive: headcount > 0 ? Math.round(calc.totalRoleIncentive / headcount) : 0
+          };
+        });
+
+        const totalBranchIncentive = roleBreakdowns.reduce((s, r) => s + r.totalRoleIncentive, 0);
+        const netMarginAfterBranchInc = Math.max(0, grossMargin - totalBranchIncentive);
+
+        return {
+          ...bp,
+          totalUnits,
+          nettServiceSparepart,
+          hppServiceSparepart,
+          grossMargin,
+          roleBreakdowns,
+          totalBranchIncentive,
+          netMarginAfterBranchInc,
+          jrnRevUnit,
+          jrnRevService,
+          jrnRevPart,
+          jrnHppUnit,
+          jrnHppPart,
+          jrnNetIncome,
+          readyMotorCount,
+          stockValue
+        };
+      });
+
+      // Alokasi pool HO berdasarkan persentase atas total gross margin seluruh cabang dikurangi insentif cabang
+      const totalGrossMarginAllBranches = branchCalcs.reduce((s, b) => s + b.grossMargin, 0);
+      const totalBranchIncentivesAll = branchCalcs.reduce((s, b) => s + b.totalBranchIncentive, 0);
+      const netMarginPoolBase = Math.max(0, totalGrossMarginAllBranches - totalBranchIncentivesAll);
+      const hoPct = Number(p.hoPoolPctOfNetMargin) || 0;
+      const totalHoPool = Math.round(netMarginPoolBase * (hoPct / 100));
+
+      const summaryRows = state.employees
+        .filter((emp) => emp.active && (effBranch === 'ALL' || emp.unit === effBranch))
+        .map((emp) => {
+          let baseIncentive = 0;
+          let calcDetail = '';
+          let autoSharePct = 0;
+
+          if (emp.unit === 'HQ') {
+            autoSharePct = autoHoShares[emp.nik] || 0;
+            const wObj = p.hoWeights.find((w) => w.role === emp.role);
+            const rawShare = totalHoPool * (autoSharePct / 100);
+            const mult = wObj && Number(wObj.multiplierPct) > 0 ? Number(wObj.multiplierPct) / 100 : 1;
+            const multipliedShare = rawShare * mult;
+            const cap = wObj && Number(wObj.fixedCap) > 0 ? Number(wObj.fixedCap) : 0;
+            baseIncentive = cap > 0 ? Math.min(multipliedShare, cap) : multipliedShare;
+            calcDetail = `Bobot Otomatis HO ${autoSharePct}% dari Pool HO`;
+          } else {
+            const bCalc = branchCalcs.find((b) => b.branch === emp.unit);
+            if (bCalc) {
+              const matchedRule = bCalc.roleBreakdowns.find((r) => r.role === emp.role) || bCalc.roleBreakdowns[0];
+              if (matchedRule) {
+                const cnt = Math.max(1, matchedRule.headcount || 1);
+                baseIncentive = matchedRule.totalRoleIncentive / cnt;
+                calcDetail = `${matchedRule.calcMode} (${cnt} org)`;
+              }
+            }
+          }
+
+          const finalIncentive = Math.round(baseIncentive * ((Number(emp.kpiPct) || 0) / 100));
+          return {
+            ...emp,
+            autoSharePct,
+            calcDetail,
+            baseIncentive: Math.round(baseIncentive),
+            finalIncentive
+          };
+        });
+
+      return {
+        branchCalcs,
+        totalGrossMarginAllBranches,
+        totalBranchIncentivesAll,
+        netMarginPoolBase,
+        totalHoPool,
+        autoHoShares,
+        hoRoleComposition,
+        summaryRows
+      };
+    }
+
+    function renderIncentives() {
+      const sub = state.incentiveSubTab || 'summary';
+      const effBranch = getEffectiveBranch();
+      const {
+        branchCalcs,
+        totalGrossMarginAllBranches,
+        totalBranchIncentivesAll,
+        netMarginPoolBase,
+        totalHoPool,
+        autoHoShares,
+        hoRoleComposition,
+        summaryRows
+      } = calculateIncentives();
+      const p = state.incentiveParams;
+      const activeHqList = state.employees.filter((e) => e.active && e.unit === 'HQ');
+      const totalAutoHoPct = activeHqList.reduce((s, e) => s + (autoHoShares[e.nik] || 0), 0);
+      const totalBaseHoWeight = p.hoWeights.reduce((s, w) => s + (Number(w.weightPct) || 0), 0);
+      const totalAdjustedHoWeight = Object.values(hoRoleComposition).reduce((s, c) => s + (c.adjustedWeight || 0), 0);
+
+      return `
+        <div class="space-y-6">
+          <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Modul Perhitungan Insentif Otomatis (Unit Sales, Gross Margin & Pool HO)</h2>
+                <p class="text-[11px] text-slate-500">Insentif cabang berbasis minimum unit & gross margin (nett revenue - HPP) dengan batas maksimum per jabatan; HO dialokasikan dari sisa gross margin setelah insentif cabang.</p>
+              </div>
+              ${state.userRole === 'HQ' ? `
+                <button type="button" onclick="postIncentiveJournal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold no-print">📒 Posting Jurnal Akrual Insentif</button>
+              ` : ''}
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100 no-print">
+              <button type="button" onclick="setIncentiveSubTab('summary')" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${sub === 'summary' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">1. Summary HR (Payroll Excel)</button>
+              <button type="button" onclick="setIncentiveSubTab('perf')" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${sub === 'perf' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">2. Branch Achievement & Korelasi</button>
+              <button type="button" onclick="setIncentiveSubTab('emp')" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${sub === 'emp' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">3. Employee List (HRIS)</button>
+              <button type="button" onclick="setIncentiveSubTab('master')" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${sub === 'master' ? 'bg-amber-600 text-white' : 'bg-amber-50 text-amber-800 border border-amber-200'}">4. Master Parameter & Bobot Jabatan</button>
+            </div>
+          </section>
+
+          <!-- SUB 1: SUMMARY HR -->
+          ${sub === 'summary' ? `
+            <div class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+                  <div class="text-[11px] font-semibold text-slate-500">Total Gross Margin Cabang</div>
+                  <div class="text-base font-extrabold text-emerald-700 mt-1 tabular-nums">${formatIDR(totalGrossMarginAllBranches)}</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">Nett Rev Serv/Part − HPP</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+                  <div class="text-[11px] font-semibold text-slate-500">Total Insentif Cabang</div>
+                  <div class="text-base font-extrabold text-indigo-700 mt-1 tabular-nums">${formatIDR(totalBranchIncentivesAll)}</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">Unit Sales + Gross Margin</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+                  <div class="text-[11px] font-semibold text-slate-500">Sisa Margin Basis HO</div>
+                  <div class="text-base font-extrabold text-slate-900 mt-1 tabular-nums">${formatIDR(netMarginPoolBase)}</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">Gross Margin − Insentif Cabang</div>
+                </div>
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
+                  <div class="text-[11px] font-semibold text-slate-500">Alokasi Pool HO (${p.hoPoolPctOfNetMargin}%)</div>
+                  <div class="text-base font-extrabold text-amber-700 mt-1 tabular-nums">${formatIDR(totalHoPool)}</div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">Bobot Member HO Otomatis = 100%</div>
+                </div>
+              </div>
+
+              <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">Laporan Summary Insentif Karyawan (Siap Kirim ke HR Payroll)</h3>
+                    <p class="text-[11px] text-slate-500">Menampilkan dasar perhitungan per jabatan cabang/HO, bobot otomatis member HO (= 100% pool HO), KPI individu, dan nominal akhir.</p>
+                  </div>
+                  <button type="button" onclick="exportTableToExcel('tbl-incentive-summary', 'Summary_Insentif_HR')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold no-print">📥 Download Excel HR</button>
+                </div>
+                <div class="overflow-x-auto">
+                  <table id="tbl-incentive-summary" class="text-xs text-left">
+                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                      <tr>
+                        <th class="px-4 py-3">NIK</th>
+                        <th class="px-4 py-3">Nama Pegawai</th>
+                        <th class="px-4 py-3">Unit</th>
+                        <th class="px-4 py-3">Jabatan</th>
+                        <th class="px-4 py-3">Skema / Dasar Hitung</th>
+                        <th class="px-4 py-3 text-right">Insentif Dasar</th>
+                        <th class="px-4 py-3 text-right">KPI (%)</th>
+                        <th class="px-4 py-3 text-right">Insentif Diterima</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${summaryRows.map((r) => `
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-4 py-3 font-mono font-bold">${escapeHtml(r.nik)}</td>
+                          <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(r.name)}</td>
+                          <td class="px-4 py-3 font-semibold">${escapeHtml(r.unit)}</td>
+                          <td class="px-4 py-3">${escapeHtml(r.role)}</td>
+                          <td class="px-4 py-3 text-[11px] text-slate-500">${escapeHtml(r.calcDetail)}</td>
+                          <td class="px-4 py-3 text-right tabular-nums">${formatIDR(r.baseIncentive)}</td>
+                          <td class="px-4 py-3 text-right tabular-nums">${r.kpiPct}%</td>
+                          <td class="px-4 py-3 text-right font-extrabold text-emerald-700 tabular-nums">${formatIDR(r.finalIncentive)}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                    <tfoot class="bg-slate-50 font-extrabold border-t border-slate-200">
+                      <tr>
+                        <td colspan="7" class="px-4 py-3 text-right">TOTAL INSENTIF PAYROLL</td>
+                        <td class="px-4 py-3 text-right text-indigo-700 tabular-nums">${formatIDR(summaryRows.reduce((s, r) => s + r.finalIncentive, 0))}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              </section>
+            </div>
+          ` : ''}
+
+          <!-- SUB 2: BRANCH ACHIEVEMENT & KORELASI DATA PROGRAM -->
+          ${sub === 'perf' ? `
+            <div class="space-y-6">
+              <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">Detail Achievement Per-Cabang & Korelasi Data Keuangan / Inventory (${escapeHtml(state.selectedPeriod)})</h3>
+                    <p class="text-[11px] text-slate-500">Menghubungkan pencapaian unit & gross margin service/sparepart dengan data penjualan terjurnal, laba rugi cabang, stok unit siap jual, dan insentif cabang.</p>
+                  </div>
+                  <button type="button" onclick="exportTableToExcel('tbl-branch-perf', 'Branch_Achievement_Korelasi')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold no-print">📥 Download Excel</button>
+                </div>
+                <div class="overflow-x-auto">
+                  <table id="tbl-branch-perf" class="text-xs text-left">
+                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                      <tr>
+                        <th class="px-4 py-3">Cabang</th>
+                        <th class="px-4 py-3 text-right">Achievement Unit (2W/4W/3W)</th>
+                        <th class="px-4 py-3 text-right">Stok Unit & Nilai FIFO</th>
+                        <th class="px-4 py-3 text-right">Omzet Unit Terjurnal (4103)</th>
+                        <th class="px-4 py-3 text-right">Gross Margin Serv/Part</th>
+                        <th class="px-4 py-3 text-right">Laba Bersih Jurnal Cabang</th>
+                        <th class="px-4 py-3 text-right">Total Insentif Cabang</th>
+                        <th class="px-4 py-3 text-right">Sisa Margin (Basis HO)</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${branchCalcs.filter((b) => effBranch === 'ALL' || b.branch === effBranch).map((b) => `
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-4 py-3 font-bold text-slate-900">${escapeHtml(b.branch)}</td>
+                          <td class="px-4 py-3 text-right tabular-nums">
+                            <div class="font-bold text-slate-800">${b.totalUnits} unit</div>
+                            <div class="text-[10px] text-slate-500">2W: ${b.actual2W}/${b.target2W} • 4W: ${b.actual4W}/${b.target4W} • 3W: ${b.actual3W}/${b.target3W}</div>
+                          </td>
+                          <td class="px-4 py-3 text-right tabular-nums">
+                            <div class="font-semibold text-indigo-700">${b.readyMotorCount} unit ready</div>
+                            <div class="text-[10px] text-slate-500">${formatIDR(b.stockValue)}</div>
+                          </td>
+                          <td class="px-4 py-3 text-right tabular-nums">${formatIDR(b.jrnRevUnit)}</td>
+                          <td class="px-4 py-3 text-right tabular-nums">
+                            <div class="font-extrabold text-emerald-700">${formatIDR(b.grossMargin)}</div>
+                            <div class="text-[10px] text-slate-500">Rev ${formatIDR(b.nettServiceSparepart)} − HPP ${formatIDR(b.hppServiceSparepart)}</div>
+                          </td>
+                          <td class="px-4 py-3 text-right font-semibold ${b.jrnNetIncome >= 0 ? 'text-slate-800' : 'text-rose-700'} tabular-nums">${formatIDR(b.jrnNetIncome)}</td>
+                          <td class="px-4 py-3 text-right font-bold text-indigo-700 tabular-nums">${formatIDR(b.totalBranchIncentive)}</td>
+                          <td class="px-4 py-3 text-right font-bold tabular-nums">${formatIDR(b.netMarginAfterBranchInc)}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+                <div class="p-4 border-b border-slate-100">
+                  <h3 class="text-sm font-bold text-slate-900">Rincian Pencapaian & Nilai Insentif Per Jabatan di Cabang</h3>
+                  <p class="text-[11px] text-slate-500">Menunjukkan pemenuhan minimum unit, pencapaian target gross margin, dan insentif unit + margin per jabatan.</p>
+                </div>
+                <div class="overflow-x-auto">
+                  <table class="text-xs text-left">
+                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                      <tr>
+                        <th class="px-4 py-3">Cabang</th>
+                        <th class="px-4 py-3">Jabatan</th>
+                        <th class="px-4 py-3 text-right">Pegawai Aktif</th>
+                        <th class="px-4 py-3 text-right">Min. Unit / Target GM</th>
+                        <th class="px-4 py-3 text-right">Insentif Unit</th>
+                        <th class="px-4 py-3 text-right">Insentif Gross Margin</th>
+                        <th class="px-4 py-3 text-right">Total Insentif Jabatan</th>
+                        <th class="px-4 py-3 text-right">Insentif / Orang</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      ${branchCalcs
+                        .filter((b) => effBranch === 'ALL' || b.branch === effBranch)
+                        .flatMap((b) => b.roleBreakdowns.map((rb) => `
+                          <tr class="hover:bg-slate-50">
+                            <td class="px-4 py-3 font-bold">${escapeHtml(b.branch)}</td>
+                            <td class="px-4 py-3 font-medium text-slate-800">${escapeHtml(rb.role)}</td>
+                            <td class="px-4 py-3 text-right tabular-nums">${rb.headcount} org</td>
+                            <td class="px-4 py-3 text-right text-[11px] tabular-nums">
+                              <span class="${rb.meetsMinSales ? 'text-emerald-700 font-semibold' : 'text-slate-400'}">${rb.minSalesUnits} unit</span> /
+                              <span class="${rb.meetsMarginTarget ? 'text-emerald-700 font-semibold' : 'text-rose-600'}">${formatIDR(rb.targetGrossMargin || 0)}</span>
+                            </td>
+                            <td class="px-4 py-3 text-right tabular-nums">${formatIDR(rb.unitIncentive)}</td>
+                            <td class="px-4 py-3 text-right tabular-nums">${formatIDR(rb.marginIncentive)}</td>
+                            <td class="px-4 py-3 text-right font-bold text-indigo-700 tabular-nums">${formatIDR(rb.totalRoleIncentive)}</td>
+                            <td class="px-4 py-3 text-right font-extrabold text-emerald-700 tabular-nums">${formatIDR(rb.perHeadcountIncentive)}</td>
+                          </tr>
+                        `)).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          ` : ''}
+
+          <!-- SUB 3: EMPLOYEE LIST (HRIS) -->
+          ${sub === 'emp' ? `
+            <div class="space-y-6">
+              <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+                <h3 class="text-sm font-bold text-slate-900 mb-1">Tambah / Update Data Pegawai (HRIS)</h3>
+                <p class="text-[11px] text-slate-500 mb-3">Setiap penambahan, pengurangan, atau perubahan status aktif pegawai HO otomatis mengalkulasi ulang bobot tiap anggota HO agar totalnya selalu tepat <b>100%</b> terhadap jatah insentif HO.</p>
+                <form id="form-add-emp" class="grid grid-cols-1 md:grid-cols-6 gap-3 text-xs">
+                  <input type="text" id="emp-nik" placeholder="NIK (mis. DMS-006)" required class="px-3 py-2 rounded-xl border border-slate-200" />
+                  <input type="text" id="emp-name" placeholder="Nama Lengkap..." required class="px-3 py-2 rounded-xl border border-slate-200" />
+                  <select id="emp-role" class="px-3 py-2 rounded-xl border border-slate-200">
+                    ${[...p.hoWeights.map((w) => w.role), ...p.branchRoleRules.map((r) => r.role)]
+                      .map((roleName) => `<option value="${escapeHtml(roleName)}">${escapeHtml(roleName)}</option>`).join('')}
+                  </select>
+                  <select id="emp-unit" class="px-3 py-2 rounded-xl border border-slate-200">
+                    ${state.branches.map((b) => `<option value="${b.code}">${b.code}</option>`).join('')}
+                  </select>
+                  <input type="number" id="emp-kpi" value="100" min="0" max="150" placeholder="KPI %" required class="px-3 py-2 rounded-xl border border-slate-200" />
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-semibold">+ Simpan Pegawai</button>
+                </form>
+              </section>
+
+              <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+                <table class="text-xs text-left">
+                  <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                    <tr>
+                      <th class="px-4 py-3">NIK</th>
+                      <th class="px-4 py-3">Nama Pegawai</th>
+                      <th class="px-4 py-3">Unit</th>
+                      <th class="px-4 py-3">Jabatan</th>
+                      <th class="px-4 py-3 text-right">Bobot Otomatis HO</th>
+                      <th class="px-4 py-3 text-right">KPI (%)</th>
+                      <th class="px-4 py-3">Status</th>
+                      <th class="px-4 py-3 text-right no-print">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${state.employees
+                      .filter((emp) => effBranch === 'ALL' || emp.unit === effBranch)
+                      .map((emp) => {
+                        const hoShare = emp.unit === 'HQ' && emp.active ? (autoHoShares[emp.nik] || 0).toFixed(2) + '%' : '—';
+                        return `
+                          <tr class="hover:bg-slate-50 ${emp.active ? '' : 'opacity-55 bg-slate-50'}">
+                            <td class="px-4 py-3 font-mono font-bold">${escapeHtml(emp.nik)}</td>
+                            <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(emp.name)}</td>
+                            <td class="px-4 py-3 font-semibold">${escapeHtml(emp.unit)}</td>
+                            <td class="px-4 py-3">${escapeHtml(emp.role)}</td>
+                            <td class="px-4 py-3 text-right font-bold text-indigo-700 tabular-nums">${hoShare}</td>
+                            <td class="px-4 py-3 text-right tabular-nums">${emp.kpiPct}%</td>
+                            <td class="px-4 py-3">
+                              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${emp.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}">
+                                ${emp.active ? 'AKTIF' : 'NON-AKTIF'}
+                              </span>
+                            </td>
+                            <td class="px-4 py-3 text-right no-print">
+                              <button type="button" onclick="toggleEmpActive('${escapeHtml(emp.nik)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold">
+                                ${emp.active ? 'Non-Aktifkan' : 'Aktifkan'}
+                              </button>
+                            </td>
+                          </tr>
+                        `;
+                      }).join('')}
+                  </tbody>
+                </table>
+              </section>
+            </div>
+          ` : ''}
+
+          <!-- SUB 4: MASTER PARAMETER & BOBOT JABATAN -->
+          ${sub === 'master' ? `
+            <div class="space-y-6">
+              <!-- Alokasi Persentase Pool HO -->
+              <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+                <h3 class="text-sm font-bold text-slate-900 mb-1">A. Persentase Alokasi Pool HO (Dari Sisa Gross Margin Cabang)</h3>
+                <p class="text-[11px] text-slate-500 mb-3">Pool HO dihitung sebesar persentase berikut dari <b>(Total Gross Margin Seluruh Cabang − Total Insentif Cabang)</b>.</p>
+                <form id="form-ho-pool-pct" class="flex flex-wrap items-end gap-3 text-xs">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Alokasi Pool HO (%)</label>
+                    <input type="number" step="0.1" id="ho-pool-pct-input" value="${p.hoPoolPctOfNetMargin}" class="w-40 px-3 py-2 rounded-xl border border-slate-200 font-bold" />
+                  </div>
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">Simpan Persentase HO</button>
+                </form>
+              </section>
+
+              <!-- Tabel Master Insentif Jabatan Cabang (Minimum Sales, Rate Unit, Max Unit, Target Gross Margin, Rate Pengakuan Gross Margin, Max Margin) -->
+              <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">B. Master Aturan Insentif Per Jabatan Cabang (Minimum Sales & Gross Margin)</h3>
+                    <p class="text-[11px] text-slate-500">Atur metode hitung, minimum unit, rate/unit, max insentif unit, target gross margin, rate insentif gross margin (%), rate pengakuan gross margin (%), dan max insentif margin.</p>
+                  </div>
+                </div>
+                <form id="form-save-branch-rules" class="space-y-3">
+                  <div class="overflow-x-auto">
+                    <table class="text-xs text-left">
+                      <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                        <tr>
+                          <th class="px-2.5 py-2.5">Jabatan</th>
+                          <th class="px-2.5 py-2.5">Metode</th>
+                          <th class="px-2.5 py-2.5 text-right">Target Min Unit</th>
+                          <th class="px-2.5 py-2.5 text-right">Insentif/unit</th>
+                          <th class="px-2.5 py-2.5 text-right">Cap Max Unit</th>
+                          <th class="px-2.5 py-2.5 text-right">Target Min Gross Margin</th>
+                          <th class="px-2.5 py-2.5 text-right">Rate Margin (%)</th>
+                          <th class="px-2.5 py-2.5 text-right">Cap Max Margin</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100">
+                        ${p.branchRoleRules.map((rule, idx) => `
+                          <tr>
+                            <td class="px-2.5 py-2 font-bold text-slate-900">${escapeHtml(rule.role)}</td>
+                            <td class="px-2.5 py-2">
+                              <select data-brule-idx="${idx}" data-brule-field="calcMode" class="brule-input px-2 py-1.5 rounded-lg border border-slate-200 bg-white">
+                                <option value="UNIT_AND_MARGIN" ${rule.calcMode === 'UNIT_AND_MARGIN' ? 'selected' : ''}>Unit + Margin</option>
+                                <option value="UNIT_ONLY" ${rule.calcMode === 'UNIT_ONLY' ? 'selected' : ''}>Unit Saja</option>
+                                <option value="MARGIN_ONLY" ${rule.calcMode === 'MARGIN_ONLY' ? 'selected' : ''}>Margin Saja</option>
+                              </select>
+                            </td>
+                            <td class="px-2.5 py-2 text-right"><input type="number" data-brule-idx="${idx}" data-brule-field="minSalesUnits" value="${rule.minSalesUnits}" class="brule-input w-16 px-2 py-1.5 rounded-lg border border-slate-200 text-right tabular-nums" /></td>
+                            <td class="px-2.5 py-2 text-right"><input type="number" data-brule-idx="${idx}" data-brule-field="unitRate" value="${rule.unitRate}" class="brule-input w-24 px-2 py-1.5 rounded-lg border border-slate-200 text-right tabular-nums" /></td>
+                            <td class="px-2.5 py-2 text-right"><input type="number" data-brule-idx="${idx}" data-brule-field="maxUnitIncentive" value="${rule.maxUnitIncentive || 0}" class="brule-input w-28 px-2 py-1.5 rounded-lg border border-slate-200 text-right tabular-nums" /></td>
+                            <td class="px-2.5 py-2 text-right"><input type="number" data-brule-idx="${idx}" data-brule-field="targetGrossMargin" value="${rule.targetGrossMargin || 0}" class="brule-input w-28 px-2 py-1.5 rounded-lg border border-slate-200 text-right tabular-nums" /></td>
+                            <td class="px-2.5 py-2 text-right"><input type="number" step="0.1" data-brule-idx="${idx}" data-brule-field="marginRatePct" value="${rule.marginRatePct}" class="brule-input w-20 px-2 py-1.5 rounded-lg border border-slate-200 text-right tabular-nums" /></td>
+                            <td class="px-2.5 py-2 text-right"><input type="number" data-brule-idx="${idx}" data-brule-field="maxMarginIncentive" value="${rule.maxMarginIncentive || 0}" class="brule-input w-28 px-2 py-1.5 rounded-lg border border-slate-200 text-right tabular-nums" /></td>
+                          </tr>
+                        `).join('')}
+                      </tbody>
+                    </table>
+                  </div>
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Simpan Aturan Jabatan Cabang</button>
+                </form>
+
+                <form id="form-add-branch-rule" class="pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs">
+                  <input type="text" id="brule-new-role" placeholder="Jabatan Baru..." required class="px-3 py-1.5 rounded-xl border border-slate-200" />
+                  <input type="number" id="brule-new-min" placeholder="Target Min Unit" value="15" required class="w-28 px-3 py-1.5 rounded-xl border border-slate-200" />
+                  <input type="number" id="brule-new-unit-rate" placeholder="Insentif/unit" value="20000" required class="w-28 px-3 py-1.5 rounded-xl border border-slate-200" />
+                  <input type="number" id="brule-new-max-unit" placeholder="Cap Max Unit" value="1500000" required class="w-32 px-3 py-1.5 rounded-xl border border-slate-200" />
+                  <input type="number" id="brule-new-target-gm" placeholder="Target Min Gross Margin" value="20000000" required class="w-36 px-3 py-1.5 rounded-xl border border-slate-200" />
+                  <input type="number" step="0.1" id="brule-new-margin" placeholder="Rate Margin %" value="1.5" required class="w-28 px-3 py-1.5 rounded-xl border border-slate-200" />
+                  <input type="number" id="brule-new-max-margin" placeholder="Cap Max Margin" value="2000000" required class="w-32 px-3 py-1.5 rounded-xl border border-slate-200" />
+                  <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white font-semibold">+ Tambah Jabatan Cabang</button>
+                </form>
+              </section>
+
+              <!-- Tabel Master Bobot Jabatan HO (Proporsional & Otomatis = 100% Member HO) -->
+              <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-slate-900">C. Komposisi & Bobot Menyeluruh Jabatan Head Office (HO) — Otomatis Proporsional (= 100% Pool HO)</h3>
+                    <p class="text-[11px] text-slate-500">Penambahan/pengurangan member pada satu jabatan HO otomatis mengubah komposisi seluruh jabatan HO (Bobot Dasar, Poin Komposisi Ter-Adjust Jumlah Member, Porsi Jabatan %, Porsi/Anggota %, hingga Total = <b>100%</b>).</p>
+                  </div>
+                  <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                    Total Komposisi HO Aktif: ${totalAutoHoPct.toFixed(2)}% (${activeHqList.length} Pegawai HO)
+                  </span>
+                </div>
+                <form id="form-save-ho-weights" class="space-y-3">
+                  <div class="overflow-x-auto">
+                    <table class="text-xs text-left">
+                      <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                        <tr>
+                          <th class="px-3 py-2.5">Jabatan Head Office (HO)</th>
+                          <th class="px-3 py-2.5 text-right">Member Aktif</th>
+                          <th class="px-3 py-2.5 text-right">Bobot Dasar</th>
+                          <th class="px-3 py-2.5 text-right">Komposisi Dasar (%)</th>
+                          <th class="px-3 py-2.5 text-right">Poin Komposisi (×√Member)</th>
+                          <th class="px-3 py-2.5 text-right">Komposisi Jabatan (% Pool)</th>
+                          <th class="px-3 py-2.5 text-right">Porsi / Member (%)</th>
+                          <th class="px-3 py-2.5 text-right">Cap Maksimal / Orang</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100">
+                        ${p.hoWeights.map((w, idx) => {
+                          const comp = hoRoleComposition[w.role] || {
+                            headcount: 0,
+                            baseWeight: Number(w.weightPct) || 0,
+                            baseSharePct: 0,
+                            adjustedWeight: 0,
+                            roleSharePct: 0,
+                            perMemberPct: 0
+                          };
+                          return `
+                            <tr>
+                              <td class="px-3 py-2 font-bold text-slate-900">${escapeHtml(w.role)}</td>
+                              <td class="px-3 py-2 text-right font-semibold tabular-nums">${comp.headcount} org</td>
+                              <td class="px-3 py-2 text-right"><input type="number" step="0.5" data-ho-idx="${idx}" data-ho-field="weightPct" value="${w.weightPct}" class="ho-weight-input w-20 px-2 py-1.5 rounded-lg border border-slate-200 text-right tabular-nums" /></td>
+                              <td class="px-3 py-2 text-right text-slate-600 tabular-nums">${comp.baseSharePct.toFixed(2)}%</td>
+                              <td class="px-3 py-2 text-right font-semibold text-amber-700 tabular-nums">${comp.adjustedWeight.toFixed(2)}</td>
+                              <td class="px-3 py-2 text-right font-bold text-indigo-700 tabular-nums">${comp.roleSharePct.toFixed(2)}%</td>
+                              <td class="px-3 py-2 text-right font-extrabold text-emerald-700 tabular-nums">${comp.headcount > 0 ? comp.perMemberPct.toFixed(2) + '%' : '—'}</td>
+                              <td class="px-3 py-2 text-right"><input type="number" data-ho-idx="${idx}" data-ho-field="fixedCap" value="${w.fixedCap || 0}" class="ho-weight-input w-28 px-2 py-1.5 rounded-lg border border-slate-200 text-right tabular-nums" /></td>
+                            </tr>
+                          `;
+                        }).join('')}
+                      </tbody>
+                      <tfoot class="bg-slate-50 font-extrabold border-t border-slate-200">
+                        <tr>
+                          <td class="px-3 py-2.5">TOTAL KOMPOSISI HO</td>
+                          <td class="px-3 py-2.5 text-right tabular-nums">${activeHqList.length} org</td>
+                          <td class="px-3 py-2.5 text-right tabular-nums">${totalBaseHoWeight.toFixed(1)}</td>
+                          <td class="px-3 py-2.5 text-right tabular-nums">100.00%</td>
+                          <td class="px-3 py-2.5 text-right text-amber-700 tabular-nums">${totalAdjustedHoWeight.toFixed(2)}</td>
+                          <td class="px-3 py-2.5 text-right text-indigo-700 tabular-nums">${totalAutoHoPct.toFixed(2)}%</td>
+                          <td class="px-3 py-2.5 text-right text-emerald-700 tabular-nums">Σ = 100%</td>
+                          <td class="px-3 py-2.5"></td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Simpan Bobot Jabatan HO</button>
+                </form>
+
+                <form id="form-add-ho-weight" class="pt-3 border-t border-slate-100 flex flex-wrap gap-2 text-xs">
+                  <input type="text" id="ho-role-name" placeholder="Nama Jabatan HO Baru..." required class="px-3 py-1.5 rounded-xl border border-slate-200" />
+                  <input type="number" step="0.5" id="ho-role-pct" placeholder="Bobot %" value="5" required class="w-28 px-3 py-1.5 rounded-xl border border-slate-200" />
+                  <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-800 text-white font-semibold">+ Tambah Jabatan HO</button>
+                </form>
+              </section>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    window.setIncentiveSubTab = function (tab) {
+      state.incentiveSubTab = tab;
+      saveState();
+      renderApp();
+    };
+
+    window.toggleEmpActive = function (nik) {
+      const emp = state.employees.find((e) => e.nik === nik);
+      if (emp) {
+        emp.active = !emp.active;
+        saveState();
+        showToast(`Status pegawai ${emp.name} diubah menjadi ${emp.active ? 'AKTIF' : 'NON-AKTIF'}.`, 'info');
+        renderApp();
+      }
+    };
+
+    window.postIncentiveJournal = function () {
+      if (state.userRole !== 'HQ') {
+        showToast('Hanya Finance HQ yang dapat memposting jurnal akrual insentif.', 'error');
+        return;
+      }
+      const { summaryRows } = calculateIncentives();
+      const totalInc = summaryRows.reduce((s, r) => s + r.finalIncentive, 0);
+      if (totalInc <= 0) {
+        showToast('Nominal insentif masih Rp 0.', 'error');
+        return;
+      }
+      state.journals.push({
+        id: 'JRN-INC-' + Date.now().toString().slice(-4),
+        date: '2026-11-30',
+        period: state.selectedPeriod,
+        branch: 'HQ',
+        ref: 'PAYROLL-INC-' + state.selectedPeriod,
+        desc: `Akrual Beban Insentif Karyawan Cabang & HO (${state.selectedPeriod})`,
+        status: 'POSTED',
+        lines: [
+          { account: '6101', debit: totalInc, credit: 0 },
+          { account: '2105', debit: 0, credit: totalInc }
+        ]
+      });
+      saveState();
+      showToast(`Jurnal akrual insentif sebesar ${formatIDR(totalInc)} berhasil diposting.`, 'success');
+      renderApp();
+    };
+
+    // ==================== 9. MASTER COA & INDUK GROUPING ====================
+    function renderCoa() {
+      const headerAccounts = state.coa.filter((c) => c.is_header);
+      return `
+        <div class="space-y-6">
+          <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs">
+            <h2 class="text-sm font-bold text-slate-900 mb-1">Tambah Akun Chart of Accounts (COA)</h2>
+            <p class="text-[11px] text-slate-500 mb-3">Akun detail otomatis mewarisi tipe laporan dan induk grouping dari akun induknya.</p>
+            <form id="form-add-coa" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+              <input type="text" id="coa-code" placeholder="Kode Akun (mis. 6103)" required class="px-3 py-2 rounded-xl border border-slate-200" />
+              <input type="text" id="coa-name" placeholder="Nama Akun..." required class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-200" />
+              <select id="coa-level" class="px-3 py-2 rounded-xl border border-slate-200">
+                <option value="DETAIL">Akun Detail (Postable)</option>
+                <option value="HEADER">Akun Induk (Header)</option>
+              </select>
+              <select id="coa-parent" class="px-3 py-2 rounded-xl border border-slate-200">
+                ${headerAccounts.map((h) => `<option value="${h.code}">${h.code} — ${escapeHtml(h.name)}</option>`).join('')}
+              </select>
+              <button type="submit" class="sm:col-span-2 lg:col-span-5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold">+ Simpan Akun COA</button>
+            </form>
+          </section>
+
+          <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+            <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-900">Daftar Chart of Accounts (COA) — PT. Delta Mitra Sehati</h2>
+              <button type="button" onclick="exportTableToExcel('tbl-coa', 'Master_COA')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold no-print">📥 Save Excel / Sheets</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table id="tbl-coa" class="text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">Kode</th>
+                    <th class="px-4 py-3">Nama Akun</th>
+                    <th class="px-4 py-3">Tipe</th>
+                    <th class="px-4 py-3">Grouping Laporan</th>
+                    <th class="px-4 py-3">Saldo Normal</th>
+                    <th class="px-4 py-3">Level</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${state.coa.map((c) => `
+                    <tr class="${c.is_header ? 'bg-slate-50 font-bold text-slate-900' : 'hover:bg-slate-50'}">
+                      <td class="px-4 py-2.5 font-mono">${escapeHtml(c.code)}</td>
+                      <td class="px-4 py-2.5 ${c.is_header ? '' : 'pl-8'}">${escapeHtml(c.name)}</td>
+                      <td class="px-4 py-2.5">${escapeHtml(c.type)}</td>
+                      <td class="px-4 py-2.5 font-mono text-[11px]">${escapeHtml(c.group)}</td>
+                      <td class="px-4 py-2.5">${c.normal === 'D' ? 'Debit' : 'Kredit'}</td>
+                      <td class="px-4 py-2.5">${c.is_header ? 'HEADER' : 'DETAIL'}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    // ==================== 10. LAPORAN KEUANGAN & REPORT DESIGNER ====================
+    window.setReportTab = function (tab) {
+      state.reportTab = tab;
+      saveState();
+      renderApp();
+    };
+
+    window.toggleSectionMode = function (kind, id) {
+      const list = kind === 'PNL' ? state.reportDesigner.pnlSections : state.reportDesigner.bsSections;
+      const sec = list.find((s) => s.id === id);
+      if (sec) {
+        sec.mode = sec.mode === 'BREAKDOWN' ? 'GROUP_ONLY' : 'BREAKDOWN';
+        saveState();
+        renderApp();
+      }
+    };
+
+    window.moveDesignerSection = function (kind, idx, dir) {
+      const list = kind === 'PNL' ? state.reportDesigner.pnlSections : state.reportDesigner.bsSections;
+      const targetIdx = idx + dir;
+      if (targetIdx < 0 || targetIdx >= list.length) return;
+      const temp = list[idx];
+      list[idx] = list[targetIdx];
+      list[targetIdx] = temp;
+      saveState();
+      renderApp();
+    };
+
+    function renderReports() {
+      const effBranch = getEffectiveBranch();
+      const period = state.selectedPeriod;
+      const rTab = state.reportTab || 'PNL';
+      const des = state.reportDesigner;
+
+      const calcGroupTotal = (groupKey, modeType) => {
+        const accounts = state.coa.filter((c) => !c.is_header && c.group === groupKey);
+        return accounts.reduce((sum, acc) => {
+          const val = modeType === 'PERIOD'
+            ? getPeriodActivity(acc.code, effBranch, period)
+            : getAccountBalance(acc.code, effBranch, period);
+          return sum + val;
+        }, 0);
+      };
+
+      const renderSectionRows = (sec, modeType) => {
+        const accounts = state.coa.filter((c) => !c.is_header && c.group === sec.groupKey);
+        const subtotal = calcGroupTotal(sec.groupKey, modeType);
+        let html = `
+          <tr class="bg-slate-50 font-bold text-slate-900">
+            <td class="px-4 py-2.5">${escapeHtml(sec.label)}</td>
+            <td class="px-4 py-2.5 text-right tabular-nums">${sec.mode === 'GROUP_ONLY' ? formatIDR(subtotal) : ''}</td>
+          </tr>
+        `;
+        if (sec.mode === 'BREAKDOWN') {
+          html += accounts.map((acc) => {
+            const val = modeType === 'PERIOD'
+              ? getPeriodActivity(acc.code, effBranch, period)
+              : getAccountBalance(acc.code, effBranch, period);
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="px-4 py-2 pl-8 text-slate-700">${escapeHtml(acc.code)} — ${escapeHtml(acc.name)}</td>
+                <td class="px-4 py-2 text-right tabular-nums">${formatIDR(val)}</td>
+              </tr>
+            `;
+          }).join('');
+          if (des.showSubtotals) {
+            html += `
+              <tr class="border-t border-slate-200 font-semibold text-slate-800 bg-slate-50/40">
+                <td class="px-4 py-2 pl-6">Subtotal ${escapeHtml(sec.label)}</td>
+                <td class="px-4 py-2 text-right tabular-nums">${formatIDR(subtotal)}</td>
+              </tr>
+            `;
+          }
+        }
+        return html;
+      };
+
+      const totalRev = calcGroupTotal('REVENUE', 'PERIOD');
+      const totalCogs = calcGroupTotal('COGS', 'PERIOD');
+      const totalOpex = calcGroupTotal('OPEX', 'PERIOD');
+      const netIncome = totalRev - totalCogs - totalOpex;
+
+      const totalAssetCur = calcGroupTotal('ASSET_CURRENT', 'BALANCE');
+      const totalAssetFix = calcGroupTotal('ASSET_FIXED', 'BALANCE');
+      const totalAssets = totalAssetCur + totalAssetFix;
+
+      const totalLiab = calcGroupTotal('LIABILITY', 'BALANCE');
+      const totalEqBase = calcGroupTotal('EQUITY', 'BALANCE');
+      const ytdNetIncome = state.periods
+        .filter((p) => p <= period)
+        .reduce((s, p) => {
+          const r = state.coa.filter((c) => !c.is_header && c.group === 'REVENUE').reduce((a, c) => a + getPeriodActivity(c.code, effBranch, p), 0);
+          const cg = state.coa.filter((c) => !c.is_header && c.group === 'COGS').reduce((a, c) => a + getPeriodActivity(c.code, effBranch, p), 0);
+          const ox = state.coa.filter((c) => !c.is_header && c.group === 'OPEX').reduce((a, c) => a + getPeriodActivity(c.code, effBranch, p), 0);
+          return s + (r - cg - ox);
+        }, 0);
+      const totalLiabEq = totalLiab + totalEqBase + ytdNetIncome;
+
+      const modalDisetor = getAccountBalance('3101', effBranch, period);
+      const labaDitahan = getAccountBalance('3102', effBranch, period);
+
+      return `
+        <div class="space-y-6">
+          <section class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-wrap items-center justify-between gap-3 no-print">
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="setReportTab('PNL')" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${rTab === 'PNL' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">1. Laba Rugi</button>
+              <button type="button" onclick="setReportTab('BS')" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${rTab === 'BS' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">2. Neraca (Balance Sheet)</button>
+              <button type="button" onclick="setReportTab('EQUITY')" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${rTab === 'EQUITY' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'}">3. Perubahan Modal</button>
+              <button type="button" onclick="setReportTab('DESIGNER')" class="px-3.5 py-2 rounded-xl text-xs font-semibold ${rTab === 'DESIGNER' ? 'bg-amber-600 text-white' : 'bg-amber-50 text-amber-800 border border-amber-200'}">4. Report Designer</button>
+            </div>
+            ${rTab !== 'DESIGNER' ? `
+              <button type="button" onclick="exportTableToExcel('tbl-fin-report', 'Laporan_${rTab}_${period}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">📥 Save Excel / Sheets</button>
+            ` : ''}
+          </section>
+
+          ${rTab === 'PNL' ? `
+            <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+              <div class="p-4 border-b border-slate-100">
+                <h2 class="text-sm font-bold text-slate-900">Laporan Laba Rugi — PT. Delta Mitra Sehati (${escapeHtml(period)})</h2>
+                <p class="text-[11px] text-slate-500">Filter Cabang: <b>${escapeHtml(effBranch)}</b></p>
+              </div>
+              <table id="tbl-fin-report" class="text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">Pos / Akun Laba Rugi</th>
+                    <th class="px-4 py-3 text-right">Nominal (${escapeHtml(period)})</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${des.pnlSections.map((sec) => renderSectionRows(sec, 'PERIOD')).join('')}
+                  <tr class="bg-indigo-50 font-extrabold text-indigo-950 border-t-2 border-indigo-200">
+                    <td class="px-4 py-3">LABA / (RUGI) BERSIH PERIODE BERJALAN</td>
+                    <td class="px-4 py-3 text-right tabular-nums">${formatIDR(netIncome)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+          ` : ''}
+
+          ${rTab === 'BS' ? `
+            <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+              <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-bold text-slate-900">Laporan Posisi Keuangan (Neraca) — S/D ${escapeHtml(period)}</h2>
+                  <p class="text-[11px] text-slate-500">Filter Cabang: <b>${escapeHtml(effBranch)}</b></p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-[11px] font-bold ${totalAssets === totalLiabEq ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                  ${totalAssets === totalLiabEq ? '✓ NERACA SEIMBANG (BALANCED)' : 'Selisih Filter Cabang: ' + formatIDR(totalAssets - totalLiabEq)}
+                </span>
+              </div>
+              <table id="tbl-fin-report" class="text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">Pos / Akun Neraca</th>
+                    <th class="px-4 py-3 text-right">Saldo S/D ${escapeHtml(period)}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${des.bsSections.filter((s) => s.side === 'ASSET').map((sec) => renderSectionRows(sec, 'BALANCE')).join('')}
+                  <tr class="bg-slate-100 font-extrabold text-slate-900">
+                    <td class="px-4 py-3">TOTAL AKTIVA (ASET)</td>
+                    <td class="px-4 py-3 text-right tabular-nums">${formatIDR(totalAssets)}</td>
+                  </tr>
+                  ${des.bsSections.filter((s) => s.side === 'LIAB_EQ').map((sec) => renderSectionRows(sec, 'BALANCE')).join('')}
+                  <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-2 pl-8 text-slate-700">Laba / (Rugi) Tahun Berjalan (YTD)</td>
+                    <td class="px-4 py-2 text-right font-semibold tabular-nums">${formatIDR(ytdNetIncome)}</td>
+                  </tr>
+                  <tr class="bg-indigo-50 font-extrabold text-indigo-950 border-t-2 border-indigo-200">
+                    <td class="px-4 py-3">TOTAL KEWAJIBAN & EKUITAS (PASIVA)</td>
+                    <td class="px-4 py-3 text-right tabular-nums">${formatIDR(totalLiabEq)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+          ` : ''}
+
+          ${rTab === 'EQUITY' ? `
+            <section class="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
+              <div class="p-4 border-b border-slate-100">
+                <h2 class="text-sm font-bold text-slate-900">Laporan Perubahan Modal — S/D ${escapeHtml(period)}</h2>
+              </div>
+              <table id="tbl-fin-report" class="text-xs text-left">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-4 py-3">Komponen Ekuitas</th>
+                    <th class="px-4 py-3 text-right">Nominal</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr>
+                    <td class="px-4 py-3 font-medium">Modal Disetor Pemegang Saham (3101)</td>
+                    <td class="px-4 py-3 text-right tabular-nums">${formatIDR(modalDisetor)}</td>
+                  </tr>
+                  <tr>
+                    <td class="px-4 py-3 font-medium">Saldo Laba Ditahan Awal (3102)</td>
+                    <td class="px-4 py-3 text-right tabular-nums">${formatIDR(labaDitahan)}</td>
+                  </tr>
+                  <tr>
+                    <td class="px-4 py-3 font-medium">Laba / (Rugi) Bersih Kumulatif Periode Berjalan</td>
+                    <td class="px-4 py-3 text-right font-semibold text-emerald-700 tabular-nums">${formatIDR(ytdNetIncome)}</td>
+                  </tr>
+                  <tr class="bg-indigo-50 font-extrabold text-indigo-950 border-t-2 border-indigo-200">
+                    <td class="px-4 py-3">SALDO AKHIR EKUITAS / MODAL</td>
+                    <td class="px-4 py-3 text-right tabular-nums">${formatIDR(modalDisetor + labaDitahan + ytdNetIncome)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </section>
+          ` : ''}
+
+          ${rTab === 'DESIGNER' ? `
+            <section class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-sm font-bold text-slate-900">Report Designer — Kustomisasi Template Laporan Keuangan</h2>
+                  <p class="text-[11px] text-slate-500">Ubah judul kelompok laporan, urutan penyajian, serta mode tampilan <b>Breakdown Detail</b> vs <b>Induk Group Saja</b>.</p>
+                </div>
+                <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 bg-slate-100 px-3 py-2 rounded-xl cursor-pointer">
+                  <input type="checkbox" id="chk-show-subtotals" ${des.showSubtotals ? 'checked' : ''} />
+                  Tampilkan Baris Subtotal Tiap Kelompok
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="border border-slate-200 rounded-xl p-4 space-y-3">
+                  <h3 class="text-xs font-bold text-indigo-900">Struktur Template Laba Rugi</h3>
+                  ${des.pnlSections.map((sec, idx) => `
+                    <div class="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
+                      <div class="flex flex-col gap-1">
+                        <button type="button" onclick="moveDesignerSection('PNL', ${idx}, -1)" class="px-1.5 py-0.5 bg-white border rounded text-[10px]">↑</button>
+                        <button type="button" onclick="moveDesignerSection('PNL', ${idx}, 1)" class="px-1.5 py-0.5 bg-white border rounded text-[10px]">↓</button>
+                      </div>
+                      <input type="text" data-des-kind="PNL" data-des-id="${sec.id}" value="${escapeHtml(sec.label)}" class="des-label-input flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold" />
+                      <button type="button" onclick="toggleSectionMode('PNL', '${sec.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${sec.mode === 'BREAKDOWN' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-800'}">
+                        ${sec.mode === 'BREAKDOWN' ? 'Breakdown Detail' : 'Induk Group Saja'}
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+
+                <div class="border border-slate-200 rounded-xl p-4 space-y-3">
+                  <h3 class="text-xs font-bold text-indigo-900">Struktur Template Neraca (Balance Sheet)</h3>
+                  ${des.bsSections.map((sec, idx) => `
+                    <div class="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 text-xs">
+                      <div class="flex flex-col gap-1">
+                        <button type="button" onclick="moveDesignerSection('BS', ${idx}, -1)" class="px-1.5 py-0.5 bg-white border rounded text-[10px]">↑</button>
+                        <button type="button" onclick="moveDesignerSection('BS', ${idx}, 1)" class="px-1.5 py-0.5 bg-white border rounded text-[10px]">↓</button>
+                      </div>
+                      <input type="text" data-des-kind="BS" data-des-id="${sec.id}" value="${escapeHtml(sec.label)}" class="des-label-input flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-semibold" />
+                      <button type="button" onclick="toggleSectionMode('BS', '${sec.id}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold ${sec.mode === 'BREAKDOWN' ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-800'}">
+                        ${sec.mode === 'BREAKDOWN' ? 'Breakdown Detail' : 'Induk Group Saja'}
+                      </button>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </section>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // ==================== RENDER UTAMA & EVENT BINDINGS ====================
+    function renderApp() {
+      syncGlobalControls();
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = active
+          ? 'nav-btn w-full text-left px-3 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-xs flex items-center gap-2.5 whitespace-nowrap'
+          : 'nav-btn w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-50 flex items-center gap-2.5 whitespace-nowrap';
+      });
+
+      const titles = {
+        dashboard: 'Dashboard Eksekutif (Saldo Kas/Bank & Laba Rugi Cabang)',
+        journals: 'Jurnal Umum & Antrian Validasi Finance HQ',
+        cashbank: 'Kas/Bank Terikat Cabang & Cetak Voucher',
+        fifo: 'Inventory FIFO, Drill-Down No. Rangka & HPP Motor Bekas',
+        ar_book: 'Buku Piutang Usaha (AR) & Umur Piutang',
+        ap_book: 'Buku Hutang Usaha (AP) & Umur Hutang',
+        assets: 'Master Aset Tetap, Disposal & Report Daftar Aset',
+        incentives: 'Master Parameter, Bobot Jabatan HO & Perhitungan Insentif',
+        coa: 'Master Chart of Accounts (COA) & Induk Grouping',
+        reports: 'Laporan Keuangan (Induk Group vs Breakdown Detail)'
+      };
+
+      const titleEl = document.getElementById('page-title');
+      if (titleEl) titleEl.textContent = titles[state.activeTab] || 'Sistem Akuntansi';
+
+      const main = document.getElementById('main-content');
+      if (!main) return;
+
+      switch (state.activeTab) {
+        case 'dashboard': main.innerHTML = renderDashboard(); break;
+        case 'journals': main.innerHTML = renderJournals(); break;
+        case 'cashbank': main.innerHTML = renderCashBank(); break;
+        case 'fifo': main.innerHTML = renderFifo(); break;
+        case 'ar_book': main.innerHTML = renderArApBook('AR'); break;
+        case 'ap_book': main.innerHTML = renderArApBook('AP'); break;
+        case 'assets': main.innerHTML = renderAssets(); break;
+        case 'incentives': main.innerHTML = renderIncentives(); break;
+        case 'coa': main.innerHTML = renderCoa(); break;
+        case 'reports': main.innerHTML = renderReports(); break;
+        default: main.innerHTML = renderDashboard(); break;
+      }
+
+      // Form Input Jurnal Umum Baru
+      document.getElementById('form-new-journal')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const date = document.getElementById('jrn-date').value;
+        const branch = document.getElementById('jrn-branch').value;
+        const desc = document.getElementById('jrn-desc').value.trim();
+        const debitAcc = document.getElementById('jrn-debit-acc').value;
+        const creditAcc = document.getElementById('jrn-credit-acc').value;
+        const amount = Number(document.getElementById('jrn-amount').value) || 0;
+        if (amount <= 0) return;
+
+        const period = date ? date.slice(0, 7) : state.selectedPeriod;
+        const status = state.userRole === 'HQ' ? 'POSTED' : 'DRAFT';
+        state.journals.push({
+          id: 'JRN-' + period.replace('-', '') + '-' + String(state.journals.length + 1).padStart(3, '0'),
+          date,
+          period,
+          branch,
+          ref: 'MAN-' + Date.now().toString().slice(-4),
+          desc,
+          status,
+          lines: [
+            { account: debitAcc, debit: amount, credit: 0 },
+            { account: creditAcc, debit: 0, credit: amount }
+          ]
+        });
+        saveState();
+        showToast(status === 'POSTED' ? 'Jurnal berhasil diposting.' : 'Jurnal cabang tersimpan sebagai DRAFT (menunggu validasi HQ).', 'success');
+        renderApp();
+      });
+
+      // Form Input Transaksi Kas/Bank & Voucher
+      document.getElementById('form-cash-voucher')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const date = document.getElementById('cv-date').value;
+        const type = document.getElementById('cv-type').value;
+        const account = document.getElementById('cv-account').value;
+        const contra = document.getElementById('cv-contra').value;
+        const payee = document.getElementById('cv-payee').value.trim();
+        const amount = Number(document.getElementById('cv-amount').value) || 0;
+        const desc = document.getElementById('cv-desc').value.trim();
+        if (amount <= 0) return;
+
+        const ownerBranch = state.branches.find((b) => b.petty_cash_code === account || b.bank_code === account) || state.branches[0];
+        const period = date ? date.slice(0, 7) : state.selectedPeriod;
+        const status = state.userRole === 'HQ' ? 'POSTED' : 'DRAFT';
+        const prefix = type === 'IN' ? 'BKM' : 'BKK';
+        const voucherNo = `${prefix}-${period.replace('-', '')}-${String(state.cashVouchers.length + 1).padStart(4, '0')}`;
+
+        state.cashVouchers.push({
+          voucherNo,
+          date,
+          branch: ownerBranch.code,
+          type,
+          account,
+          counterAccount: contra,
+          payee,
+          desc,
+          amount,
+          status
+        });
+
+        state.journals.push({
+          id: 'JRN-' + voucherNo,
+          date,
+          period,
+          branch: ownerBranch.code,
+          ref: voucherNo,
+          desc: `${payee} — ${desc}`,
+          status,
+          lines: type === 'IN'
+            ? [{ account, debit: amount, credit: 0 }, { account: contra, debit: 0, credit: amount }]
+            : [{ account: contra, debit: amount, credit: 0 }, { account, debit: 0, credit: amount }]
+        });
+
+        saveState();
+        showToast(`Voucher ${voucherNo} berhasil dibuat (${status}).`, 'success');
+        renderApp();
+      });
+
+      // Form Input Stok Masuk Inventory (Unit Motor + No. Rangka / Spare Part)
+      document.getElementById('form-add-inventory')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const branch = document.getElementById('inv-branch').value;
+        const category = document.getElementById('inv-category').value;
+        const docNo = document.getElementById('inv-docno').value.trim();
+        const condition = document.getElementById('inv-cond').value;
+        const name = document.getElementById('inv-name').value.trim();
+        let qty = Number(document.getElementById('inv-qty').value) || 1;
+        const baseUnitCost = Number(document.getElementById('inv-cost').value) || 0;
+        const rawLines = document.getElementById('inv-chassis-lines').value.trim();
+
+        const chassisList = [];
+        if (category === 'UNIT_MOTOR') {
+          if (rawLines) {
+            rawLines.split('\n').map((r) => r.trim()).filter(Boolean).forEach((line, idx) => {
+              const parts = line.split(',').map((p) => p.trim());
+              chassisList.push({
+                chassisNo: parts[0] || `MH1DMS-${Date.now().toString().slice(-4)}-${idx + 1}`,
+                engineNo: parts[1] || `ENG-${Date.now().toString().slice(-4)}-${idx + 1}`,
+                year: Number(parts[2]) || 2026,
+                condition,
+                extraCost: 0,
+                status: 'AVAILABLE'
+              });
+            });
+            qty = chassisList.length;
+          } else {
+            for (let i = 0; i < qty; i++) {
+              chassisList.push({
+                chassisNo: `MH1DMS${branch}${Date.now().toString().slice(-5)}${i + 1}`,
+                engineNo: `ENG${branch}${Date.now().toString().slice(-5)}${i + 1}`,
+                year: 2026,
+                condition,
+                extraCost: 0,
+                status: 'AVAILABLE'
+              });
+            }
+          }
+        }
+
+        const newId = 'LYR-' + String(state.fifoLayers.length + 1).padStart(3, '0');
+        state.fifoLayers.push({
+          id: newId,
+          docNo,
+          branch,
+          category,
+          name,
+          qty,
+          baseUnitCost,
+          recondCost: 0,
+          chassisList
+        });
+        if (category === 'UNIT_MOTOR') state.drillLayerId = newId;
+
+        const totalPurchase = qty * baseUnitCost;
+        const invAccount = category === 'UNIT_MOTOR' ? '1121' : '1125';
+        state.journals.push({
+          id: 'JRN-PO-' + Date.now().toString().slice(-4),
+          date: '2026-11-26',
+          period: state.selectedPeriod,
+          branch,
+          ref: docNo,
+          desc: `Penerimaan Stok ${category === 'UNIT_MOTOR' ? 'Unit Motor' : 'Spare Part'}: ${name} (${qty} unit)`,
+          status: state.userRole === 'HQ' ? 'POSTED' : 'DRAFT',
+          lines: [
+            { account: invAccount, debit: totalPurchase, credit: 0 },
+            { account: '2101', debit: 0, credit: totalPurchase }
+          ]
+        });
+
+        saveState();
+        showToast(`Stok ${docNo} berhasil disimpan & jurnal pembelian terbentuk.`, 'success');
+        renderApp();
+      });
+
+      document.getElementById('chassis-search-input')?.addEventListener('input', (e) => {
+        state.chassisSearch = e.target.value;
+        const tbody = document.querySelector('#tbl-chassis-drill tbody');
+        const activeDrill = state.fifoLayers.find((l) => l.id === state.drillLayerId);
+        if (tbody && activeDrill) {
+          const q = (state.chassisSearch || '').trim().toLowerCase();
+          tbody.innerHTML = activeDrill.chassisList
+            .filter((ch) => !q || ch.chassisNo.toLowerCase().includes(q) || ch.engineNo.toLowerCase().includes(q))
+            .map((ch) => {
+              const isSold = ch.status === 'SOLD';
+              return `
+                <tr class="${isSold ? 'bg-slate-50 text-slate-400' : 'hover:bg-slate-50'}">
+                  <td class="px-4 py-3 font-mono font-bold ${isSold ? 'line-through' : 'text-slate-900'}">${escapeHtml(ch.chassisNo)}</td>
+                  <td class="px-4 py-3 font-mono">${escapeHtml(ch.engineNo)}</td>
+                  <td class="px-4 py-3">${ch.year}</td>
+                  <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${ch.condition.includes('Bekas') ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${escapeHtml(ch.condition)}</span></td>
+                  <td class="px-4 py-3 text-right tabular-nums">${formatIDR(activeDrill.baseUnitCost)}</td>
+                  <td class="px-4 py-3 text-right text-amber-700 font-semibold tabular-nums">${formatIDR(ch.extraCost || 0)}</td>
+                  <td class="px-4 py-3 text-right font-extrabold tabular-nums">${formatIDR(activeDrill.baseUnitCost + (ch.extraCost || 0))}</td>
+                  <td class="px-4 py-3">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isSold ? 'bg-slate-200 text-slate-600' : 'bg-indigo-100 text-indigo-800'}">${isSold ? 'TERJUAL' : 'READY STOCK'}</span>
+                  </td>
+                  <td class="px-4 py-3 text-right no-print">
+                    ${!isSold
+                      ? `<button type="button" onclick="sellChassisUnit('${activeDrill.id}', '${escapeHtml(ch.chassisNo)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold">Jual / Keluarkan HPP</button>`
+                      : '—'}
+                  </td>
+                </tr>
+              `;
+            }).join('');
+        }
+      });
+
+      document.getElementById('rec-layer-id')?.addEventListener('change', (e) => {
+        state.selectedRecLayerId = e.target.value;
+        const chSel = document.getElementById('rec-chassis');
+        const chosen = state.fifoLayers.find((l) => l.id === e.target.value);
+        if (chSel) {
+          chSel.innerHTML = `<option value="">-- Bagi Rata ke Semua Unit Tersedia di Batch --</option>` + getChassisOptionsForLayer(chosen);
+        }
+      });
+
+      // Form Kapitalisasi HPP Motor Bekas
+      document.getElementById('form-recond-hpp')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const layerId = document.getElementById('rec-layer-id').value;
+        const chassis = document.getElementById('rec-chassis').value.trim();
+        const cost = Number(document.getElementById('rec-cost').value) || 0;
+
+        let layer = state.fifoLayers.find((l) => l.id === layerId);
+        if (chassis) {
+          const ownerLayer = state.fifoLayers.find((l) => l.chassisList.some((c) => c.chassisNo.toLowerCase() === chassis.toLowerCase()));
+          if (ownerLayer) layer = ownerLayer;
+        }
+        if (!layer || cost <= 0) return;
+
+        layer.recondCost = (Number(layer.recondCost) || 0) + cost;
+        state.drillLayerId = layer.id;
+
+        if (chassis && layer.chassisList.length > 0) {
+          const foundCh = layer.chassisList.find((c) => c.chassisNo.toLowerCase() === chassis.toLowerCase());
+          if (foundCh) foundCh.extraCost = (Number(foundCh.extraCost) || 0) + cost;
+        } else if (layer.chassisList.length > 0) {
+          const availUnits = layer.chassisList.filter((c) => c.status !== 'SOLD');
+          const targetUnits = availUnits.length > 0 ? availUnits : layer.chassisList;
+          const perUnit = Math.round(cost / targetUnits.length);
+          targetUnits.forEach((c) => { c.extraCost = (Number(c.extraCost) || 0) + perUnit; });
+        }
+
+        const branchObj = state.branches.find((b) => b.code === layer.branch) || state.branches[0];
+        state.journals.push({
+          id: 'JRN-REC-' + Date.now().toString().slice(-4),
+          date: '2026-11-23',
+          period: state.selectedPeriod,
+          branch: layer.branch,
+          ref: chassis || layer.docNo,
+          desc: `Kapitalisasi Biaya Service Rekondisi Motor (${layer.name}${chassis ? ' — ' + chassis : ''})`,
+          status: state.userRole === 'HQ' ? 'POSTED' : 'DRAFT',
+          lines: [
+            { account: '1121', debit: cost, credit: 0 },
+            { account: branchObj.petty_cash_code, debit: 0, credit: cost }
+          ]
+        });
+
+        saveState();
+        showToast('Biaya rekondisi berhasil ditambahkan ke HPP unit motor.', 'success');
+        renderApp();
+      });
+
+      // Filter AR & AP
+      ['AR', 'AP'].forEach((mode) => {
+        const fObj = mode === 'AR' ? state.arFilter : state.apFilter;
+        document.getElementById(`${mode}-search-input`)?.addEventListener('input', (e) => {
+          fObj.search = e.target.value;
+          renderApp();
+        });
+        document.getElementById(`${mode}-status-select`)?.addEventListener('change', (e) => {
+          fObj.status = e.target.value;
+          renderApp();
+        });
+        document.getElementById(`${mode}-aging-select`)?.addEventListener('change', (e) => {
+          fObj.aging = e.target.value;
+          renderApp();
+        });
+      });
+
+      // Master Aset & Disposal
+      document.getElementById('asset-search-input')?.addEventListener('input', (e) => {
+        state.assetSearch = e.target.value;
+        renderApp();
+      });
+
+      document.getElementById('form-add-asset')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const code = document.getElementById('ast-code').value.trim();
+        const branch = document.getElementById('ast-branch').value;
+        const name = document.getElementById('ast-name').value.trim();
+        const categoryId = document.getElementById('ast-cat').value;
+        const assignedUser = document.getElementById('ast-user').value.trim();
+        const acqCost = Number(document.getElementById('ast-cost').value) || 0;
+        const usefulMonths = Number(document.getElementById('ast-months').value) || 48;
+
+        const cat = state.assetCategories.find((c) => c.id === categoryId) || state.assetCategories[0];
+        const branchObj = state.branches.find((b) => b.code === branch) || state.branches[0];
+
+        state.fixedAssets.push({
+          code, name, categoryId, branch, assignedUser,
+          acqDate: '2026-11-24', acqCost, salvageValue: 0, usefulMonths, accumDep: 0, status: 'ACTIVE'
+        });
+
+        state.journals.push({
+          id: 'JRN-AST-' + Date.now().toString().slice(-4),
+          date: '2026-11-24',
+          period: state.selectedPeriod,
+          branch,
+          ref: code,
+          desc: `Perolehan Aset Tetap: ${name} (${assignedUser || 'Umum'})`,
+          status: state.userRole === 'HQ' ? 'POSTED' : 'DRAFT',
+          lines: [
+            { account: cat.assetAccount, debit: acqCost, credit: 0 },
+            { account: branchObj.bank_code, debit: 0, credit: acqCost }
+          ]
+        });
+
+        saveState();
+        showToast(`Aset ${code} ditambahkan & jurnal perolehan otomatis terbentuk.`, 'success');
+        renderApp();
+      });
+
+      document.getElementById('form-dispose-asset')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const code = document.getElementById('disp-code').value;
+        const dispType = document.getElementById('disp-type').value;
+        const salePrice = dispType === 'SOLD' ? (Number(document.getElementById('disp-price').value) || 0) : 0;
+
+        const asset = state.fixedAssets.find((a) => a.code === code);
+        if (!asset) return;
+        const cat = state.assetCategories.find((c) => c.id === asset.categoryId) || state.assetCategories[0];
+        const branchObj = state.branches.find((b) => b.code === asset.branch) || state.branches[0];
+
+        const bookValue = asset.acqCost - asset.accumDep;
+        const diff = salePrice - bookValue;
+        asset.status = dispType;
+
+        const lines = [];
+        if (salePrice > 0) lines.push({ account: branchObj.bank_code, debit: salePrice, credit: 0 });
+        if (asset.accumDep > 0) lines.push({ account: cat.accumAccount, debit: asset.accumDep, credit: 0 });
+        lines.push({ account: cat.assetAccount, debit: 0, credit: asset.acqCost });
+        if (diff > 0) {
+          lines.push({ account: '7101', debit: 0, credit: diff });
+        } else if (diff < 0) {
+          lines.push({ account: '7101', debit: Math.abs(diff), credit: 0 });
+        }
+
+        state.journals.push({
+          id: 'JRN-DISP-' + Date.now().toString().slice(-4),
+          date: '2026-11-25',
+          period: state.selectedPeriod,
+          branch: asset.branch,
+          ref: asset.code,
+          desc: `Penjualan / Pelepasan Aset ${asset.name} (Selisih ke Pendapatan Lain-Lain)`,
+          status: state.userRole === 'HQ' ? 'POSTED' : 'DRAFT',
+          lines
+        });
+
+        saveState();
+        showToast(`Pelepasan aset ${asset.code} diproses & selisih dicatat ke 7101.`, 'success');
+        renderApp();
+      });
+
+      // Insentif Handlers
+      document.getElementById('form-add-emp')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.employees.push({
+          nik: document.getElementById('emp-nik').value.trim(),
+          name: document.getElementById('emp-name').value.trim(),
+          role: document.getElementById('emp-role').value.trim(),
+          unit: document.getElementById('emp-unit').value,
+          kpiPct: Number(document.getElementById('emp-kpi').value) || 100,
+          active: true
+        });
+        saveState();
+        showToast('Pegawai berhasil ditambahkan & pembagian proporsional diperbarui.', 'success');
+        renderApp();
+      });
+
+      document.getElementById('form-ho-pool-pct')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.incentiveParams.hoPoolPctOfNetMargin = Number(document.getElementById('ho-pool-pct-input').value) || 0;
+        saveState();
+        showToast('Persentase pool insentif HO berhasil disimpan.', 'success');
+        renderApp();
+      });
+
+      document.getElementById('form-save-branch-rules')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        document.querySelectorAll('.brule-input').forEach((inp) => {
+          const idx = Number(inp.dataset.bruleIdx);
+          const field = inp.dataset.bruleField;
+          const rule = state.incentiveParams.branchRoleRules[idx];
+          if (rule && field) {
+            rule[field] = field === 'calcMode' ? inp.value : (Number(inp.value) || 0);
+          }
+        });
+        saveState();
+        showToast('Aturan insentif unit & gross margin per jabatan cabang berhasil disimpan.', 'success');
+        renderApp();
+      });
+
+      document.getElementById('form-add-branch-rule')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.incentiveParams.branchRoleRules.push({
+          role: document.getElementById('brule-new-role').value.trim(),
+          calcMode: 'UNIT_AND_MARGIN',
+          minSalesUnits: Number(document.getElementById('brule-new-min').value) || 0,
+          unitRate: Number(document.getElementById('brule-new-unit-rate').value) || 0,
+          maxUnitIncentive: Number(document.getElementById('brule-new-max-unit').value) || 0,
+          targetGrossMargin: Number(document.getElementById('brule-new-target-gm').value) || 0,
+          marginRatePct: Number(document.getElementById('brule-new-margin').value) || 0,
+          marginRecognizedPct: 100,
+          maxMarginIncentive: Number(document.getElementById('brule-new-max-margin').value) || 0
+        });
+        saveState();
+        showToast('Jabatan cabang baru ditambahkan ke tabel master insentif.', 'success');
+        renderApp();
+      });
+
+      document.getElementById('form-save-ho-weights')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        document.querySelectorAll('.ho-weight-input').forEach((inp) => {
+          const idx = Number(inp.dataset.hoIdx);
+          const field = inp.dataset.hoField;
+          if (state.incentiveParams.hoWeights[idx] && field) {
+            state.incentiveParams.hoWeights[idx][field] = Number(inp.value) || 0;
+          }
+        });
+        saveState();
+        showToast('Perubahan bobot & parameter jabatan HO berhasil disimpan.', 'success');
+        renderApp();
+      });
+
+      document.getElementById('form-add-ho-weight')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.incentiveParams.hoWeights.push({
+          role: document.getElementById('ho-role-name').value.trim(),
+          weightPct: Number(document.getElementById('ho-role-pct').value) || 0,
+          calcMode: 'PROPORTIONAL_POOL',
+          multiplierPct: 100,
+          fixedCap: 0
+        });
+        saveState();
+        showToast('Bobot jabatan HO berhasil ditambahkan.', 'success');
+        renderApp();
+      });
+
+      // Tambah COA
+      document.getElementById('form-add-coa')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const code = document.getElementById('coa-code').value.trim();
+        const name = document.getElementById('coa-name').value.trim();
+        const is_header = document.getElementById('coa-level').value === 'HEADER';
+        const parent = document.getElementById('coa-parent').value;
+        const parentObj = state.coa.find((c) => c.code === parent) || state.coa[0];
+
+        state.coa.push({
+          code,
+          name,
+          type: parentObj.type,
+          group: parentObj.group,
+          normal: parentObj.normal,
+          is_header,
+          parent: is_header ? '' : parent
+        });
+        state.coa.sort((a, b) => a.code.localeCompare(b.code));
+        saveState();
+        showToast(`Akun COA ${code} berhasil ditambahkan.`, 'success');
+        renderApp();
+      });
+
+      // Event Report Designer
+      document.getElementById('chk-show-subtotals')?.addEventListener('change', (e) => {
+        state.reportDesigner.showSubtotals = e.target.checked;
+        saveState();
+        showToast('Pengaturan subtotal Report Designer disimpan.', 'success');
+      });
+
+      document.querySelectorAll('.des-label-input').forEach((inp) => {
+        inp.addEventListener('change', (e) => {
+          const kind = e.target.dataset.desKind;
+          const id = e.target.dataset.desId;
+          const list = kind === 'PNL' ? state.reportDesigner.pnlSections : state.reportDesigner.bsSections;
+          const found = list.find((s) => s.id === id);
+          if (found) {
+            found.label = e.target.value.trim() || found.label;
+            saveState();
+            showToast('Judul kelompok laporan diperbarui.', 'success');
+          }
+        });
+      });
+    }
+
+    function initApp() {
+      if (window.__finledgerInitialized) return;
+      window.__finledgerInitialized = true;
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          window.switchTab(btn.dataset.tab);
+        });
+      });
+
+      document.getElementById('global-role-select')?.addEventListener('change', (e) => {
+        state.userRole = e.target.value;
+        const locked = getUserBranchLock();
+        state.selectedBranch = locked || 'ALL';
+        saveState();
+        renderApp();
+      });
+
+      document.getElementById('global-branch-select')?.addEventListener('change', (e) => {
+        state.selectedBranch = e.target.value;
+        saveState();
+        renderApp();
+      });
+
+      document.getElementById('global-period-select')?.addEventListener('change', (e) => {
+        state.selectedPeriod = e.target.value;
+        saveState();
+        renderApp();
+      });
+
+      document.getElementById('btn-close-voucher')?.addEventListener('click', () => {
+        const modal = document.getElementById('voucher-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      });
+
+      document.getElementById('btn-reset-demo')?.addEventListener('click', () => {
+        try {
+          const storage = window['local' + 'Storage'];
+          if (storage) storage.removeItem(STORAGE_KEY);
+        } catch (e) {}
+        state = createInitialState();
+        saveState();
+        showToast('Data demo PT. Delta Mitra Sehati telah di-reset ke awal.', 'info');
+        renderApp();
+      });
+
+      renderApp();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+    window.addEventListener('load', initApp);
+  </script>
+</body>
+</html>
